@@ -1,0 +1,37 @@
+#######
+Recipes
+#######
+
+These pages give the end-to-end procedures. Each recipe builds on the
+concepts. Read :doc:`/concepts/index` first.
+
+The recipes are named for the job they do. Pick the one that fits.
+
+.. toctree::
+    :maxdepth: 1
+
+    build-an-image
+    offline-installer
+    online-installer
+    bhyve-installation
+    baremetal-installation
+
+Which recipe?
+=============
+
+=========================================== ==================================
+You want to...                              Use
+=========================================== ==================================
+Build the image                             :doc:`build-an-image`
+Install a target with no network            :doc:`offline-installer`
+Install a target from a package repo        :doc:`online-installer`
+Run the image in bhyve                      :doc:`bhyve-installation`
+Install onto a real machine                 :doc:`baremetal-installation`
+=========================================== ==================================
+
+Common build step
+=================
+
+Every recipe needs a built image, and that build step is the same for all.
+See :doc:`build-an-image`. The other recipes start from a built image and
+do not repeat the build.

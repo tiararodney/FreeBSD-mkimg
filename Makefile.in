@@ -1,0 +1,47 @@
+IMAGEDIR = @ISO_MOUNTPOINT@
+
+.include ".env"
+
+# The world is installed under ${BUILDDIR}/rootfs. Intermediates (bootblocks/,
+# root.fs) are staged under ${BUILDDIR}. The final image goes to
+# ${DISTDIR}/${IMAGENAME}. See docs/reference/pipeline.
+WORLD = ${BUILDDIR}/rootfs
+
+base:
+.if ${PKG_SOURCE} == "remote"
+	sh scripts/00-base.sh -b ${WORLD} -c ${PKG_CACHE_DIR} -r ${PKG_REPO_URL} -p "${INSTALLER_PACKAGES}"
+.else
+	sh scripts/00-base.sh -b ${WORLD} -m ${IMAGEDIR} -p "${INSTALLER_PACKAGES}"
+.endif
+
+offline-packages:
+.if ${PKG_SOURCE} == "remote"
+	sh scripts/03-offline-packages.sh -b ${WORLD} -c ${PKG_CACHE_DIR} -r ${PKG_REPO_URL} -p "${OFFLINE_PACKAGES}"
+.else
+	sh scripts/03-offline-packages.sh -b ${WORLD} -m ${IMAGEDIR} -p "${OFFLINE_PACKAGES}"
+.endif
+
+prune: base
+	sh scripts/01-prune.sh -b ${WORLD}
+	printf "[01-prune] done. Size of ${WORLD}: "
+	du -sh ${WORLD} | awk '{print $$1}'
+
+# offline-packages runs after prune: prune wipes any stale usr/freebsd-packages,
+# then 03 re-assembles the offline repo fresh from the cache/ISO.
+trim-kernel: prune offline-packages
+	sh scripts/02-trim-kernel.sh -b ${WORLD} -k "${INSTALLER_KERNEL_MODULES}"
+
+installer: trim-kernel
+	sh scripts/04-installer.sh -b ${WORLD} -o ${ROOTFS_OVERLAY_BASEDIR}
+	sh scripts/05-beepbox.sh -b ${WORLD} -s vendor/beepbox
+
+bootloader: installer
+	sh scripts/06-bootloader.sh -b ${BUILDDIR}
+
+diskimage: bootloader
+	sh scripts/07-diskimage.sh -b ${BUILDDIR} -d ${DISTDIR} -n ${IMAGENAME}
+
+clean:
+	-chflags -R noschg build dist 2>/dev/null
+	rm -vrf build dist config.log config.status configure~ autom4te.cache/
+

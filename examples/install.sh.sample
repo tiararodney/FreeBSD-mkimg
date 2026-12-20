@@ -1,0 +1,88 @@
+# Reference pluggable unattended install script for the generic installer image.
+#
+# NOT baked into the image. Place this on the config-2 volume at /install.sh;
+# the generic /etc/rc.d/installer entrypoint runs it at boot via
+#     bsdinstall script /media/installer/install.sh
+#
+# Everything before the first shebang is the preamble (sourced by bsdinstall
+# script). It is fully configurable -- the image is generic, and "what to
+# install / how to partition" is decided entirely here. Everything after the
+# shebang is the post-install setup script, run in the installed system's
+# chroot (so it writes into the TARGET, not the installer).
+
+# ---------------- preamble: configurable install definition ----------------
+
+# Partitioning. Syntax: PARTITIONS='disk [scheme] { size type [mount], ... }'
+# Use DEFAULT when the target is the only spare disk. If several disks are
+# present (e.g. installer + config-2 + target), DEFAULT opens a disk-selection
+# dialog that aborts an unattended install -- name the target disk instead
+# (see examples/install.sh.offline for auto-detection).
+# NOTE: do NOT list boot/EFI partitions -- scriptedpart creates them on the
+# disk that holds /.
+# where 'auto' means "take the rest of the disk". Use the special DEFAULT disk
+# to auto-select the install target. scriptedpart auto-creates the boot/EFI
+# partitions on the disk that holds /, so do NOT list an EFI partition here.
+PARTITIONS='DEFAULT gpt { 4G freebsd-swap, auto freebsd-ufs / }'
+
+# What to install: pkgbase components. "minimal" is always added (it carries
+# nuageinit and other base essentials); these are the extra selectable sets.
+# Swap "kernel-dbg" for "kernel" for a lean target, or add/remove components
+# (e.g. lib32, tests) to taste. This is the single knob for target content.
+export COMPONENTS="base kernel"
+
+# Where the component packages come from (the "install source" knob). Two
+# modes:
+#
+#  (a) OFFLINE (default here): the installer image carries the offline .pkg repo
+#      (built into the image by 08-offline-packages.sh at
+#      /usr/freebsd-packages/offline). Point pkgbase at it via a repo conf +
+#      BSDINSTALL_PKG_REPOS_DIR. No network needed.
+#  (b) NETWORK: comment out the block below and set BSDINSTALL_PKG_REPOS_DIR to
+#      a dir of *.conf repo configs pointing at a network mirror instead.
+if [ -d /usr/freebsd-packages/offline ]; then
+    mkdir -p /var/tmp/pkg-repos
+    cat > /var/tmp/pkg-repos/FreeBSD-base.conf <<'EOF'
+FreeBSD-base: {
+  url: "file:///usr/freebsd-packages/offline",
+  enabled: yes
+}
+EOF
+    BSDINSTALL_PKG_REPOS_DIR=/var/tmp/pkg-repos
+    export BSDINSTALL_PKG_REPOS_DIR
+fi
+# BSDINSTALL_PKG_REPOS_DIR="/media/installer/pkg-repos"   # network-mirror mode
+
+# ---------------- post-install setup: runs in the TARGET chroot ----------------
+#!/bin/sh
+# Prepare the installed system for nuageinit first-boot provisioning.
+# nuageinit itself is already in the target (it ships in the "minimal"/base
+# component); we only wire it to run on first boot. The nuageinit config-2
+# volume (attached separately) is discovered on first boot by /etc/rc.d/nuageinit
+# via the /dev/iso9660|msdosfs/config-2 convention.
+
+# Enable nuageinit for the installed system.
+grep -q '^nuageinit_enable=' /etc/rc.conf 2>/dev/null || \
+    echo 'nuageinit_enable="YES"' >> /etc/rc.conf
+
+# Trigger the firstboot-keyword scripts (nuageinit, growfs, ...) exactly once.
+touch /firstboot
+
+# Make the target boot slot-independent: label the root partition 'rootfs' and
+# point fstab at the GPT label. scriptedpart writes a fixed device path
+# (/dev/vtbdNs1a) which only matches at that exact disk slot; the GPT label
+# works wherever the disk lands.
+_rootdev=$(awk '$2=="/"{print $1; exit}' /etc/fstab)
+if [ -n "$_rootdev" ]; then
+    # Label the root device bsdinstall already resolved+mounted (e.g.
+    # /dev/vtbd2p2), then point fstab at the stable GPT label.
+    # GPT label via 'gpart modify' (there is no 'gpart label' command!).
+    _disk=$(echo "$_rootdev" | sed -E 's#^/dev/([a-z]+[0-9]+).*#\1#')
+    _idx=$(echo "$_rootdev" | sed -E 's#^/dev/[a-z]+[0-9]+p([0-9]+)$#\1#')
+    [ -z "$_idx" ] && _idx=$(gpart show "$_disk" 2>/dev/null | awk '$3=="freebsd-ufs"{print $1; exit}')
+    [ -n "$_idx" ] && gpart modify -i "$_idx" -l rootfs "$_disk" 2>/dev/null || :
+    grep -q '^geom_label_load=' /boot/loader.conf 2>/dev/null || \
+        echo 'geom_label_load="YES"' >> /boot/loader.conf
+    sed -i '' -E "s#^${_rootdev}[[:space:]]+/[[:space:]]#/dev/gpt/rootfs\t\t/\t\t#" /etc/fstab
+fi
+
+exit 0

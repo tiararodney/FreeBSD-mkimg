@@ -1,0 +1,99 @@
+# install.sh.test -- THROWAWAY end-to-end test install (on the config-2 volume).
+#
+# A real, minimal install: partitions a target disk, installs the smallest
+# pkgbase set ("minimal"), and sets up the firstboot/nuageinit handoff so the
+# installed system provisions on its first boot. Used to validate the whole
+# chain and hear the `success` beep.
+#
+# bsdinstall script splits this file at the FIRST line starting with "#!":
+#   - everything BEFORE that line is the preamble, SOURCED before the install
+#     steps run (define PARTITIONS/COMPONENTS here, plus any pre-install setup);
+#   - everything AFTER it is the post-install setup script, run in the target
+#     chroot.
+# So the preamble must come FIRST, with NO shebang before it.
+
+# ---------------- preamble: minimal install definition ----------------
+#
+# This install needs the network (pkgbase fetches components), so bring it up
+# here -- a per-install decision, not baked into the generic installer. An
+# offline install (local distset / offline repo) would simply skip this.
+#
+# Two gotchas (learned the hard way):
+#  1. The installer hook runs BEFORE NETWORKING, so the network stack is not
+#     ready yet -- ifconfig/dhclient hang. Settle first.
+#  2. bhyve's slirp backend does not answer DHCP and its address-assign ioctl
+#     hangs on vtnet; use a tap+bridge backend instead (this test uses tap2 on
+#     the host's bridge0 10.10.10.0/24, NAT'd out by pf).
+sleep 15
+kldload if_vtnet 2>/dev/null || :
+_ifc=vtnet0
+for _try in vtnet0 em0 igb0 hn0 re0 bge0; do
+	ifconfig "$_try" up >/dev/null 2>&1 && _ifc=$_try && break
+done
+echo "install.sh.test: net-step1 ifup done on $_ifc"
+ifconfig "$_ifc" inet 10.10.10.15 netmask 255.255.255.0
+echo "install.sh.test: net-step2 inet done"
+route add default 10.10.10.1
+echo "install.sh.test: net-step3 route done"
+echo "nameserver 1.1.1.1" > /etc/resolv.conf
+echo "install.sh.test: net-step4 resolv done"
+ping -c1 -t3 10.10.10.1 >/dev/null 2>&1 && echo "install.sh.test: net-step5 gateway reachable" || echo "install.sh.test: net-step5 gateway UNREACHABLE"
+echo "install.sh.test: network up on $_ifc (10.10.10.15, gw 10.10.10.1)"
+
+# GPT on the target disk, UFS root taking the whole disk. Use the special
+# DEFAULT disk (auto-select the install target) and the gpt scheme so the root
+# can be addressed by a stable GPT label (see post-install) instead of a
+# slot-dependent device path. scriptedpart auto-creates the boot/EFI
+# partitions on the disk that holds /, so we do NOT list them here.
+# Syntax: PARTITIONS='disk [scheme] { size type [mount], ... }' where 'auto'
+# means "take the rest of the disk".
+PARTITIONS='DEFAULT gpt { auto freebsd-ufs / }'
+
+# Smallest pkgbase install that still carries nuageinit (via "minimal").
+COMPONENTS="minimal"
+
+# ---------------- post-install setup (runs in target chroot) ----------------
+#!/bin/sh
+# Handoff to firstboot provisioning (nuageinit): create the firstboot sentinel
+# and enable nuageinit. On reboot the installed system's /etc/rc runs the
+# firstboot scripts (nuageinit), which reads the config-2 volume under
+# openstack/latest/ (or ec2/latest/) and provisions the target.
+set -e
+
+echo "install.sh.test: post-install (target chroot) -- wiring nuageinit handoff"
+
+# Enable nuageinit (idempotent append).
+grep -q '^nuageinit_enable=' /etc/rc.conf 2>/dev/null || \
+	echo 'nuageinit_enable="YES"' >> /etc/rc.conf
+
+# firstboot sentinel: /etc/rc runs KEYWORD: firstboot scripts once, then removes it.
+: > /firstboot
+
+# Make the installed target boot slot-independent: label the root partition
+# 'rootfs' and point fstab at the GPT label. Without this, scriptedpart writes
+# a fixed device path (/dev/vtbdNp2) into fstab, so the target only boots when
+# the disk happens to sit at that exact vtbdN slot (mountroot fails otherwise).
+# Label the freebsd-ufs partition on the root disk directly (the chroot's devfs
+# may not have the vtbdN nodes, so go through gpart on the whole disk).
+_rootdev=$(awk '$2=="/"{print $1; exit}' /etc/fstab)
+if [ -n "$_rootdev" ]; then
+	# Label the root device bsdinstall already resolved+mounted. The fstab
+	# device is e.g. /dev/vtbd2p2 (GPT); label that exact node 'rootfs'.
+	if gpart label -l rootfs "$_rootdev" 2>/dev/null; then
+		echo "install.sh.test: labeled $_rootdev as rootfs"
+	else
+		# fall back: find the freebsd-ufs partition on the whole disk
+		_disk=$(echo "$_rootdev" | sed -E 's#^/dev/([a-z]+[0-9]+).*#\1#')
+		_idx=$(gpart show "$_disk" 2>/dev/null | awk '$3=="freebsd-ufs"{print $1; exit}')
+		if [ -n "$_idx" ] && gpart label -l rootfs "${_disk}p${_idx}" 2>/dev/null; then
+			echo "install.sh.test: labeled ${_disk}p${_idx} as rootfs (fallback)"
+		else
+			echo "install.sh.test: WARN could not label rootfs on $_rootdev"
+		fi
+	fi
+	sed -i '' -E "s#^${_rootdev}[[:space:]]+/[[:space:]]#/dev/gpt/rootfs\t\t/\t\t#" /etc/fstab
+fi
+echo "install.sh.test: fstab root -> $(awk '$2=="/"{print $1; exit}' /etc/fstab)"
+
+echo "install.sh.test: post-install done (nuageinit_enable=YES, /firstboot created)"
+exit 0

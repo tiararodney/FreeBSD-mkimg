@@ -1,0 +1,152 @@
+#!/bin/sh
+#
+# PROVIDE: installer
+# REQUIRE: mountcritlocal devfs devmatch
+# BEFORE: NETWORKING
+#
+# Generic image-side install entrypoint. Runs at every boot (idempotent):
+# discovers the pluggable config-2 volume (same convention as nuageinit) and,
+# if an install script is present on it, runs the unattended install (bsdinstall
+# script). Otherwise does nothing: the image stays generic. All install/provision
+# *content* lives on the attached config-2 volume, never baked into the image.
+# (Deliberately NOT a firstboot script: the installer is reusable and re-runs
+# whenever a config-2 volume is presented.)
+
+. /etc/rc.subr
+
+name="installer"
+desc="Run pluggable unattended install from config-2 volume"
+start_cmd="installer_start"
+stop_cmd=":"
+rcvar="installer_enable"
+
+# Where we mount the config-2 volume and where we look for the install script.
+INSTALLER_MOUNT="/media/installer"
+INSTALLER_SCRIPT="${INSTALLER_MOUNT}/install.sh"
+
+# Audible install-stage cues via beepbox. Audio modules are loaded lazily on
+# first beep (so the piezo/spkr and OSS/dsp backends are available); a no-op
+# if beepbox is absent or no audio backend is present -- beeps never break
+# the install.
+# Audible install-stage cues via beepbox (/usr/local/bin/beepbox -- NOT on the
+# default rc PATH, so call it by absolute path). Audio modules are loaded lazily
+# on first beep (so the piezo/spkr and OSS/dsp backends are available); a no-op
+# if beepbox is absent or no audio backend is present -- beeps never break
+# the install.
+BEEPBOX=/usr/local/bin/beepbox
+BEEPBOX_CONF=/var/run/beepbox.conf
+beep()
+{
+	[ -x "$BEEPBOX" ] || return 0
+	if [ -z "$BEEPBOX_AUDIO_READY" ]; then
+		# speaker -> /dev/speaker (piezo); sound + snd_hda -> /dev/dsp (OSS).
+		for m in speaker sound snd_hda snd_ich; do
+			kldload "$m" 2>/dev/null || :
+		done
+		# Note: we do NOT run 'beepbox -p' (probe) here -- it is interactive
+		# (asks 'did you hear it? [y/N]') and mislabels backends without a TTY.
+		BEEPBOX_AUDIO_READY=1
+	fi
+	# Force the OSS (sound-card) backend: it is the one that reaches the audio
+	# hardware in a VM (HDA -> host /dev/dsp0) and on modern bare metal.
+	BEEPBOX_CONF="$BEEPBOX_CONF" "$BEEPBOX" -q -b oss -n "$1" >/dev/null 2>&1 || :
+}
+
+find_config_drive()
+{
+	local f drive d lab
+
+	# geom_label builds the /dev/<fs>/label nodes (e.g. /dev/msdosfs/config-2)
+	# from filesystem volume labels; load it (and the fs modules) so the scan
+	# can see the config-2 volume.
+	for m in geom_label geom_part msdosfs cd9660; do
+		kldload "$m" 2>/dev/null || :
+	done
+
+	# Fast path: the label device node (nuageinit's convention).
+	for f in iso9660 msdosfs; do
+		drive="/dev/$f/[cC][oO][nN][fF][iI][gG]-2"
+		for d in $drive; do
+			if [ -e "$d" ]; then
+				echo "$d"
+				return 0
+			fi
+		done
+	done
+
+	# Fallback: the label node may not exist yet (geom_label didn't probe the
+	# provider, e.g. a raw virtio-blk VFAT disk). Scan raw block devices and
+	# match their filesystem label directly.
+	for d in /dev/vtbd* /dev/da* /dev/cd* /dev/ada* /dev/md*; do
+		[ -e "$d" ] || continue
+		lab=$(fstyp -l "$d" 2>/dev/null) || continue
+		# fstyp -l prints: "<fstype> <label>"
+		case "$lab" in
+		*[cC][oO][nN][fF][iI][gG]-2*)
+			echo "$d"
+			return 0
+			;;
+		esac
+	done
+
+	return 1
+}
+
+installer_start()
+{
+	local drive fs
+
+	drive=$(find_config_drive) || {
+		echo "${name}: no config-2 volume present; nothing to install."
+		return 0
+	}
+
+	mkdir -p "$INSTALLER_MOUNT"
+	# Mount the config-2 volume. Retry briefly: geom/label nodes can lag disk
+	# attach early in boot. Fall back to the raw device if the label node won't
+	# mount.
+	fs=$(fstyp "$drive" 2>/dev/null)
+	[ -n "$fs" ] || fs=msdosfs
+	kldload "$fs" 2>/dev/null || :
+	mounted=0
+	for try in 1 2 3 4 5; do
+		if mount -t "$fs" "$drive" "$INSTALLER_MOUNT" 2>/dev/null; then
+			mounted=1
+			break
+		fi
+		sleep 1
+	done
+	if [ "$mounted" -ne 1 ]; then
+		echo "${name}: failed to mount $drive" >&2
+		return 1
+	fi
+
+	if [ -f "$INSTALLER_SCRIPT" ]; then
+		echo "${name}: running pluggable install script $INSTALLER_SCRIPT"
+		# bsdinstall script drives partitioning + world install +
+		# post-install setup (which writes /firstboot + nuageinit_enable
+		# into the target for first-boot provisioning on the target's own boot).
+		chmod +x "$INSTALLER_SCRIPT"
+		beep started
+		if bsdinstall script "$INSTALLER_SCRIPT"; then
+			beep success
+			# Install is done. The target is provisioned on ITS first boot by
+			# nuageinit (the /firstboot sentinel + nuageinit_enable are in place).
+			# Power OFF rather than reboot: the installer medium may still be
+			# first in the boot order, so rebooting could re-run the install in an
+			# endless loop. shutdown is unambiguous -- the operator (or firmware
+			# boot order) brings the target up when ready.
+			beep goodbye
+			shutdown -p now
+		else
+			beep failure
+			echo "${name}: install failed; not rebooting." >&2
+			return 1
+		fi
+	else
+		echo "${name}: config-2 volume present but no install.sh; nothing to do."
+	fi
+}
+
+load_rc_config "$name"
+run_rc_command "$1"

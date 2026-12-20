@@ -1,0 +1,110 @@
+# examples/install.sh.offline -- THROWAWAY offline install for tests.
+#
+# bsdinstall "script" format: the preamble (before the first line starting with
+# #!/) is SOURCED first -- define PARTITIONS/COMPONENTS here, plus any pre-install
+# setup. Everything AFTER that first #! line is the post-install setup script,
+# run in the installed system's (target) chroot.
+#
+# This variant installs OFFLINE: the installer image carries the offline pkg repo
+# (built by 03-offline-packages.sh at /usr/freebsd-packages/offline), and this
+# script points pkgbase at it via BSDINSTALL_PKG_REPOS_DIR. NO network needed --
+# this is what makes the throwaway test fast and hermetic.
+
+# GPT on the target disk, UFS root taking the whole disk. DEFAULT auto-selects
+# the install target; scriptedpart auto-creates the boot/EFI partitions on the
+# disk that holds /, so we do NOT list them here. 'auto' = take the rest.
+#
+# NOTE: we must name the target disk EXPLICITLY, not DEFAULT. With several
+# disks present (installer, config-2, target), 'DEFAULT' opens a disk-selection
+# dialog, which aborts an unattended install (no console -> answers 'no'). So
+# detect the target disk (a whole disk that is neither the mounted installer
+# root nor the config-2 volume) and name it in PARTITIONS.
+_target_disk=""
+for _d in $(sysctl -n kern.disks); do
+	# skip the disk holding our own root (the installer image)
+	if mount -p 2>/dev/null | awk '{print $1}' | grep -q "^/dev/${_d}p[0-9]*\$"; then
+		continue
+	fi
+	# skip the config-2 volume
+	if [ "$(fstyp -l /dev/${_d} 2>/dev/null)" = "msdosfs config-2" ]; then
+		continue
+	fi
+	_target_disk="$_d"
+	break
+done
+
+if [ -n "$_target_disk" ]; then
+	PARTITIONS="${_target_disk} gpt { auto freebsd-ufs / }"
+	echo "install.sh.offline: target disk -> ${_target_disk}"
+else
+	# fall back to DEFAULT (works when the target is the only spare disk)
+	PARTITIONS='DEFAULT gpt { auto freebsd-ufs / }'
+	echo "install.sh.offline: WARN no spare disk detected; using DEFAULT"
+fi
+
+# Smallest pkgbase install that still carries nuageinit (via "minimal").
+export COMPONENTS="minimal"
+
+# OFFLINE install source: point pkgbase at the offline repo baked into the image.
+# (No network bring-up at all.) bsdinstall's pkgbase step reads repo *.conf files
+# from BSDINSTALL_PKG_REPOS_DIR; we synthesize one pointing at the local repo.
+if [ -d /usr/freebsd-packages/offline ]; then
+	mkdir -p /var/tmp/pkg-repos
+	cat > /var/tmp/pkg-repos/FreeBSD-base.conf <<'EOF'
+FreeBSD-base: {
+  url: "file:///usr/freebsd-packages/offline",
+  enabled: yes
+}
+EOF
+	BSDINSTALL_PKG_REPOS_DIR=/var/tmp/pkg-repos
+	export BSDINSTALL_PKG_REPOS_DIR
+	echo "install.sh.offline: offline source -> /usr/freebsd-packages/offline"
+else
+	echo "install.sh.offline: WARN no offline repo in image; install will fail offline"
+fi
+
+# ---------------- post-install setup (runs in target chroot) ----------------
+#!/bin/sh
+# Handoff to firstboot provisioning (nuageinit): create the firstboot sentinel
+# and enable nuageinit. On reboot the installed system's /etc/rc runs the
+# firstboot scripts (nuageinit), which reads the config-2 volume under
+# openstack/latest/ (or ec2/latest/) and provisions the target.
+set -e
+
+echo "install.sh.offline: post-install (target chroot) -- wiring nuageinit handoff"
+
+# The 'minimal' pkgbase component omits a couple of runtime libs that nuageinit
+# and core tools (logger, syslogd, sha256, pkg) need: libcasper (libcasper.so.1,
+# libcap_net.so.1), libarchive (libarchive.so.7) and openssl (libssl.so.35, for
+# pkg). Install just those three directly from the offline repo -- far leaner
+# than pulling the whole 'base' component. (pkgbase installs the COMPONENTS
+# closure; this adds the stragglers it misses.)
+env IGNORE_OSVERSION=yes pkg install -y -r FreeBSD-base \
+	FreeBSD-libcasper FreeBSD-libarchive FreeBSD-openssl-lib FreeBSD-libucl FreeBSD-libyaml 2>&1 | tail -3 || :
+
+grep -q '^nuageinit_enable=' /etc/rc.conf 2>/dev/null || \
+	echo 'nuageinit_enable="YES"' >> /etc/rc.conf
+
+# firstboot sentinel: /etc/rc runs KEYWORD: firstboot scripts once, then removes it.
+: > /firstboot
+
+# Make the target boot slot-independent: GPT-label the root partition 'rootfs'
+# and point fstab at /dev/gpt/rootfs. GPT labels live in the partition table
+# (gpart label works on a mounted root), and we load geom_label on the target
+# so /dev/gpt/rootfs resolves at boot. This avoids the slot-dependent device
+# path scriptedpart writes (e.g. /dev/vtbd2p2).
+_rootdev=$(awk '$2=="/"{print $1; exit}' /etc/fstab)
+if [ -n "$_rootdev" ]; then
+	# GPT label via 'gpart modify' (there is no 'gpart label' command!). Find the
+	# whole-disk geom and the root partition index, then set the label.
+	_disk=$(echo "$_rootdev" | sed -E 's#^/dev/([a-z]+[0-9]+).*#\1#')
+	_idx=$(echo "$_rootdev" | sed -E 's#^/dev/[a-z]+[0-9]+p([0-9]+)$#\1#')
+	[ -z "$_idx" ] && _idx=$(gpart show "$_disk" 2>/dev/null | awk '$3=="freebsd-ufs"{print $1; exit}')
+	[ -n "$_idx" ] && gpart modify -i "$_idx" -l rootfs "$_disk" 2>/dev/null || :
+	# Ensure the GPT label device (/dev/gpt/rootfs) is available at target boot.
+	grep -q '^geom_label_load=' /boot/loader.conf 2>/dev/null || \
+		echo 'geom_label_load="YES"' >> /boot/loader.conf
+	sed -i '' -E "s#^${_rootdev}[[:space:]]+/[[:space:]]#/dev/gpt/rootfs\t\t/\t\t#" /etc/fstab
+fi
+
+echo "install.sh.offline: post-install done (nuageinit_enable=YES, /firstboot created)"
