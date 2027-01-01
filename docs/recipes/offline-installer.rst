@@ -41,17 +41,32 @@ an offline install on one disk, name the target disk. Do not use ``DEFAULT`` if 
 Run it
 ======
 
-#. Build a config volume with the install script. The test script shows
-   how. See ``tests/test-install-offline.sh``.
+#. Build the config-2 volume: a small VFAT image labeled ``config-2``,
+   holding your ``install.sh``.
 
-#. Attach the config volume and a target disk to the VM.
+   .. code-block:: sh
 
-#. Boot the image. The ``installer`` service runs ``/install.sh``. It
-   partitions the disk, installs from the offline repo, and wires the
-   firstboot handoff.
+       dd if=/dev/zero of=/tmp/config-2.img bs=1m count=32
+       sudo newfs_msdos -L config-2 /tmp/config-2.img
+       sudo mdconfig -a -t vnode -f /tmp/config-2.img -u 9
+       sudo mount -t msdosfs /dev/md9 /mnt
+       sudo cp install.sh /mnt/install.sh
+       sudo umount /mnt
+       sudo mdconfig -d -u 9
 
-#. The install finishes and shuts down. Boot the target. ``nuageinit``
-   provisions it. See :doc:`/concepts/firstboot`.
+#. Make an empty target disk for the install to write to.
+
+   .. code-block:: sh
+
+       truncate -s 4G /tmp/target.img
+
+#. Boot the image with the config volume and target disk attached. In
+   bhyve they are slots 3 and 4; see :doc:`bhyve-installation`. The
+   ``installer`` service finds the config by its ``config-2`` label, runs
+   ``/install.sh``, and installs from the offline repo.
+
+#. The install finishes and powers off. Boot the target disk. ``nuageinit``
+   provisions it on first boot. See :doc:`/concepts/firstboot`.
 
 Throwaway test
 ==============

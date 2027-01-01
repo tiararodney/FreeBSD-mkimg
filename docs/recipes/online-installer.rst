@@ -62,14 +62,25 @@ These cost time to find. They apply to the test harness.
 Run it
 ======
 
-#. Build a config volume with the install script.
+#. Build the config-2 volume with your ``install.sh``. The steps are the
+   same as offline; see :doc:`offline-installer`. The difference is what
+   the script sets: point it at a package repo, and bring up the network
+   in the preamble.
 
-#. Attach the config volume, a target disk, and a network to the VM.
+#. Make an empty target disk and bring up the tap on the bridge.
 
-#. Boot the image. The install fetches the packages and installs the
-   target.
+   .. code-block:: sh
 
-#. Boot the target. ``nuageinit`` provisions it. See
+       truncate -s 4G /tmp/target.img
+       sudo ifconfig tap2 create
+       sudo ifconfig bridge0 addm tap2
+
+#. Boot the image with the config volume, target disk, and network
+   attached. In bhyve: slots 3 (config), 4 (target), 5 (tap); see
+   :doc:`bhyve-installation`. The install brings up the network in the
+   preamble, fetches the packages, and installs the target.
+
+#. Boot the target disk. ``nuageinit`` provisions it. See
    :doc:`/concepts/firstboot`.
 
 Throwaway test
