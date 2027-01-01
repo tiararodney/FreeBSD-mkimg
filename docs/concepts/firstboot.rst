@@ -39,7 +39,10 @@ matter:
 ``user_data``
     A script to run. Use it for any custom setup.
 
-The example in ``examples/`` wires this handoff. See :doc:`/recipes/index`.
+The post-install of ``examples/install.sh.offline`` wires this handoff: it
+creates the ``/firstboot`` sentinel and sets ``nuageinit_enable="YES"``.
+Copy that block into your install script. See :doc:`install-content` for
+where the post-install runs.
 
 Why nuageinit stays out of the image
 ====================================

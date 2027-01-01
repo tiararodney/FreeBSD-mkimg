@@ -43,9 +43,10 @@ runs it in a chroot after the install. Use it to wire the
 Knobs
 =====
 
-Full knob list: :doc:`/reference/config`. The files in ``examples/`` show
-the knobs in use. Do not copy the examples blindly. Change them to fit the
-target.
+Full knob list: :doc:`/reference/config`. The example scripts show the
+knobs in use: ``examples/install.sh.offline`` (offline install) and
+``examples/install.sh.sample`` (online). Do not copy them blindly. Change
+them to fit the target.
 
 Choosing the target content
 ===========================
