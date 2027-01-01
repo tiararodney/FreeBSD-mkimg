@@ -131,32 +131,32 @@ The full install flow is in :doc:`/concepts/install-content`.
 
 .. _partitions-syntax:
 
-PARTITIONS syntax
-=================
+PARTITIONS
+==========
 
-``PARTITIONS`` describes the disk layout. ``scriptedpart`` parses it. The
-form is:
+``PARTITIONS`` describes the disk layout. The install sets it in the
+preamble; see :doc:`/concepts/install-content`.
 
-.. code-block:: text
-
-    'disk [scheme] { size type [mount], ... }'
-
-Use ``auto`` for "take the rest of the disk". For one root filesystem:
+The syntax is not ours. ``scriptedpart`` (part of ``bsdinstall``) parses
+it. Read the form of the value in the FreeBSD
+`bsdinstall(8) <https://docs.freebsd.org/en/books/handbook/bsdinstall/>`_
+and `diskpart(8) <https://www.freebsd.org/cgi/man.cgi?query=diskpart>`_
+manuals. We do not restate it here. One line of that grammar is common:
 
 .. code-block:: text
 
     PARTITIONS='vtbd2 gpt { auto freebsd-ufs / }'
 
-Do not list an ``efi`` partition. The install creates the boot and EFI
-partitions on the disk that holds ``/``. Listing an ``efi`` partition by
-hand breaks the install.
+``auto`` means "take the rest of the disk".
 
-If the VM has more than one disk, name the target disk. Do not use
-``DEFAULT``. ``DEFAULT`` opens a disk-selection prompt and the unattended
-install stops.
+Our engine adds two rules on top of the syntax:
 
-The install script sets this in the preamble. See
-:doc:`/concepts/install-content`.
+* Do not list an ``efi`` partition. The install creates the boot and EFI
+  partitions on the disk that holds ``/``. Listing one by hand breaks the
+  install.
+* If the VM has more than one disk, name the target disk. Do not use
+  ``DEFAULT``. ``DEFAULT`` opens a disk-selection prompt and the
+  unattended install stops.
 
 .. _rootfs-fstab-label:
 
