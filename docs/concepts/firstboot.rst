@@ -4,9 +4,9 @@
 Firstboot handoff
 #################
 
-Once the image installs the target, the target provisions itself. That
+Once the install lays down the target, the target provisions itself. That
 provisioning step is *firstboot*. It runs once, on the first boot of the
-installed system.
+installed system. The install script sets up this handoff.
 
 ``nuageinit`` does the work. It arrives in the target as pkgbase content
 chosen by the install script, so the target provisions itself with no

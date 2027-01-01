@@ -3,8 +3,9 @@ FreeBSD Installer Image Recipe
 ##########################################
 
 This project is a complete image factory. One command turns a FreeBSD ISO
-URL into a bootable, self-provisioning installer image. The image installs
-any target and hands it off to firstboot provisioning, unattended.
+URL into a bootable installer image. The image boots unattended and runs
+whatever install a config volume supplies. A typical install lays down a
+target and hands it to firstboot provisioning. See :doc:`/concepts/image`.
 
 Three commands build everything:
 

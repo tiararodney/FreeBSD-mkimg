@@ -6,13 +6,23 @@ Image
 
 ``make diskimage`` produces one artifact: ``dist/<id>.img`` (where ``<id>``
 is ``FreeBSD-<ver>-<arch>``), a bootable
-FreeBSD disk image. It boots on UEFI and BIOS. This image is a complete
-installer: it partitions a disk, installs a system, and hands the target
-to firstboot provisioning. All of it unattended.
+FreeBSD disk image. It boots on UEFI and BIOS. The image carries an
+installer engine: a boot that reaches an unattended install without a
+console. The install itself is not baked into the image. It comes from a
+config volume. The engine runs whatever install script that volume
+provides, then hands the target to firstboot provisioning. What the
+install does — which disks to partition, what to provision — is the
+install content's choice, not the image's.
+
+A typical install partitions a disk, installs a system, and hands the
+target to firstboot provisioning. All of it unattended. That behavior
+lives in the install script and the provisioning content on the config
+volume. See :doc:`/concepts/config-volume` and
+:doc:`/concepts/install-content`.
 
 The factory builds the whole installer engine into the image. It needs no
 external install server, no PXE, no console. Drop in a config volume and
-it does the rest.
+the engine runs the install it finds there.
 
 Image contents
 ==============
