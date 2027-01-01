@@ -34,7 +34,11 @@ if [ -z "$BUILDDIR" ] || [ -z "$DISTDIR" ]; then
 fi
 
 BUILDDIR="$(cd "$BUILDDIR" && pwd)"
+# Create the output dir before resolving it: if it is missing, `cd` fails,
+# DISTDIR becomes empty, and the image would land in / . Guard against that.
+mkdir -p "$DISTDIR" || { echo "[ERROR]: cannot create distdir $DISTDIR" >&2; exit 1; }
 DISTDIR="$(cd "$DISTDIR" && pwd)"
+[ -n "$DISTDIR" ] || { echo "[ERROR]: distdir $DISTDIR did not resolve" >&2; exit 1; }
 WORLD="$BUILDDIR/rootfs"
 BLOCKS="$BUILDDIR/bootblocks"
 

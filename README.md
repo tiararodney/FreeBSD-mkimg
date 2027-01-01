@@ -22,6 +22,25 @@ installation to use it... But if that prerequisite is met, it's basically just:
 sudo make diskimage # -> dist/FreeBSD-<ver>-<arch>.img
 ```
 
+| Build | Image | Notes |
+|-------|-------|-------|
+| online (`OFFLINE_PACKAGES=`) | **283 MB** | no repo in the image |
+| offline (`OFFLINE_PACKAGES=<set>`) | **373 MB** | ~89 MB `.pkg` repo baked in |
+
+| Build time | Elapsed |
+|------------|---------|
+| cold (empty `.cache/`, re-fetch ISO) | **~145 s** (135 s fetch + 10 s build) |
+| warm (`.cache/` present) | **~10 s** |
+
+> Numbers are from a build on an i7 Thinkpad X270 (warm cache unless
+noted). An online install keeps no package repo in the image, so it stays small.
+An offline install bakes the `.pkg` repo in, which is the bulk of the
+difference. The cold time is dominated by the one-time ISO download and
+decompress.  Once `.cache/` is warm, a rebuild is a few seconds.
+
+> Set `OFFLINE_PACKAGES=` empty in `.env` for the online image, or keep the
+package set for an offline one. The build chain is the same either way.
+
 [Read the Wiki](https://github.com/tiararodney/freebsd-installer-bootstrap/wiki)
 for a deep-dive into all the knobs and quirks.
 

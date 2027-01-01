@@ -46,7 +46,13 @@ done
 shift $((OPTIND-1))
 
 [ -z "$BUILDDIR" ] && { echo "[ERROR]: -b builddir required" >&2; usage; exit 1; }
-[ -z "$PACKAGES" ] && { echo "[ERROR]: -p packages required" >&2; usage; exit 1; }
+# An empty package list means "no offline repo" (an online install that
+# fetches at install time). Skip staging entirely: no usr/freebsd-packages
+# is baked into the image.
+if [ -z "$PACKAGES" ]; then
+    echo "[03-offline] no packages requested; skipping offline repo staging"
+    exit 0
+fi
 mkdir -p "$BUILDDIR"
 BUILDDIR="$(cd "$BUILDDIR" && pwd)"
 DEST="$BUILDDIR/usr/freebsd-packages/offline"
