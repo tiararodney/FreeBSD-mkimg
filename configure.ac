@@ -156,7 +156,7 @@ AC_DEFUN([ISO_CHECKSUM], [
 
 AC_DEFUN([ISO_MD_ATTACHMENT], [
     AC_MSG_CHECKING([memory disk attachment of $ISO_PATH])
-    AS_IF([match=$(sudo mdconfig -lv | grep -F "$(cd "$(dirname "$ISO_PATH")" && pwd)/$(basename "$ISO_PATH")")], [
+    AS_IF([match=$(mdconfig -lv | grep -F "$(cd "$(dirname "$ISO_PATH")" && pwd)/$(basename "$ISO_PATH")")], [
         mddev=/dev/"$(echo "$match" | awk '{print [$]1}')"
         AC_MSG_RESULT([$mddev])
     ], [
@@ -164,7 +164,7 @@ AC_DEFUN([ISO_MD_ATTACHMENT], [
         ISO_DOWNLOAD
         ISO_CHECKSUM
         AS_ECHO_N([$as_me:\ attaching $ISO_PATH\ to\ memory\ disk...\ ]) >&AS_MESSAGE_FD
-        mddev=/dev/"$(sudo mdconfig -a -t vnode -f "$ISO_PATH")"
+        mddev=/dev/"$(mdconfig -a -t vnode -f "$ISO_PATH")"
         AC_MSG_RESULT([$mddev])
     ])
     ISO_MOUNT
@@ -172,12 +172,12 @@ AC_DEFUN([ISO_MD_ATTACHMENT], [
 
 AC_DEFUN([ISO_MOUNT], [
     AC_MSG_CHECKING([memory disk $mddev mount to $ISO_MOUNTPOINT/])
-    AS_IF([test "$(sudo mount | grep -F "$mddev" | awk '{print [$]3}')" = "$(cd "$(dirname "$ISO_MOUNTPOINT")" && pwd)/$(basename "$ISO_MOUNTPOINT")"], [
+    AS_IF([test "$(mount | grep -F "$mddev" | awk '{print [$]3}')" = "$(cd "$(dirname "$ISO_MOUNTPOINT")" && pwd)/$(basename "$ISO_MOUNTPOINT")"], [
         AC_MSG_RESULT([mounted])
     ], [
         AC_MSG_RESULT([not mounted])
         AC_MSG_NOTICE([mounting memory disk $mddev])
-        sudo mount_cd9660 "$mddev" "$ISO_MOUNTPOINT"
+        mount_cd9660 "$mddev" "$ISO_MOUNTPOINT"
     ])
 ])
 

@@ -1924,7 +1924,7 @@ mkdir -p "$PKG_CACHE_DIR"
 
     { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking memory disk attachment of $ISO_PATH" >&5
 printf %s "checking memory disk attachment of $ISO_PATH... " >&6; }
-    if match=$(sudo mdconfig -lv | grep -F "$(cd "$(dirname "$ISO_PATH")" && pwd)/$(basename "$ISO_PATH")")
+    if match=$(mdconfig -lv | grep -F "$(cd "$(dirname "$ISO_PATH")" && pwd)/$(basename "$ISO_PATH")")
 then :
 
         mddev=/dev/"$(echo "$match" | awk '{print $1}')"
@@ -2000,7 +2000,7 @@ then :
 fi
 
         printf %s $as_me:\ attaching $ISO_PATH\ to\ memory\ disk...\  >&6
-        mddev=/dev/"$(sudo mdconfig -a -t vnode -f "$ISO_PATH")"
+        mddev=/dev/"$(mdconfig -a -t vnode -f "$ISO_PATH")"
         { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $mddev" >&5
 printf '%s\n' "$mddev" >&6; }
      ;;
@@ -2009,7 +2009,7 @@ fi
 
     { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking memory disk $mddev mount to $ISO_MOUNTPOINT/" >&5
 printf %s "checking memory disk $mddev mount to $ISO_MOUNTPOINT/... " >&6; }
-    if test "$(sudo mount | grep -F "$mddev" | awk '{print $3}')" = "$(cd "$(dirname "$ISO_MOUNTPOINT")" && pwd)/$(basename "$ISO_MOUNTPOINT")"
+    if test "$(mount | grep -F "$mddev" | awk '{print $3}')" = "$(cd "$(dirname "$ISO_MOUNTPOINT")" && pwd)/$(basename "$ISO_MOUNTPOINT")"
 then :
 
         { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: mounted" >&5
@@ -2021,7 +2021,7 @@ else case e in #(
 printf '%s\n' "not mounted" >&6; }
         { printf '%s\n' "$as_me:${as_lineno-$LINENO}: mounting memory disk $mddev" >&5
 printf '%s\n' "$as_me: mounting memory disk $mddev" >&6;}
-        sudo mount_cd9660 "$mddev" "$ISO_MOUNTPOINT"
+        mount_cd9660 "$mddev" "$ISO_MOUNTPOINT"
      ;;
 esac
 fi
