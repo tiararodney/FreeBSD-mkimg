@@ -2,8 +2,10 @@
 Recipes
 #######
 
-These pages give the end-to-end procedures. Each recipe builds on the
-concepts. Read :doc:`/concepts/index` first.
+These pages give the end-to-end procedures. Each recipe is self-contained
+for the happy path: follow the steps and you get a result. The concepts
+and reference pages hold the depth behind the steps; open them when you
+want the "why".
 
 The recipes are named for the job they do. Pick the one that fits.
 

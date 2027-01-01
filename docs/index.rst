@@ -24,11 +24,12 @@ how it fits together and gives the procedures.
 Reading order
 =============
 
-* :doc:`concepts/index` explains how the factory works. Read it first.
-  The procedures reference it rather than restate it.
-* :doc:`reference/index` lists every knob and every build step.
+* :doc:`recipes/index` gives the end-to-end procedures. Start here to get
+  something built and running.
 * :doc:`howto/index` gives focused single-task procedures.
-* :doc:`recipes/index` gives the end-to-end procedures.
+* :doc:`concepts/index` explains how the factory works. Read it when you
+  want the "why" behind the steps.
+* :doc:`reference/index` lists every knob and every build step.
 
 Contents
 ==========
@@ -37,10 +38,10 @@ Contents
     :maxdepth: 2
     :caption: Contents
 
+    recipes/index
+    howto/index
     concepts/index
     reference/index
-    howto/index
-    recipes/index
 
 .. toctree::
     :maxdepth: 1
