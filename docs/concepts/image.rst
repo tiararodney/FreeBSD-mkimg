@@ -50,9 +50,10 @@ At boot the image runs its install engine: an ``rc.d`` service named
 #. runs the ``/install.sh`` there, and
 #. provisions the target on first boot.
 
-That is the whole engine. Attach a config volume and the image installs.
-Attach none and it boots to a login prompt, ready for manual use. The same
-image serves every target.
+That is the whole engine. Attach a config volume and the engine runs the
+``/install.sh`` on it. The image does not decide what to install — that
+script does. Attach none and the image boots to a login prompt, ready for
+manual use. The same image serves every target.
 
 Source of the entry point
 =========================

@@ -2,9 +2,6 @@ IMAGEDIR = @ISO_MOUNTPOINT@
 
 .include ".env"
 
-# The world is installed under ${BUILDDIR}/rootfs. Intermediates (bootblocks/,
-# root.fs) are staged under ${BUILDDIR}. The final image goes to
-# ${DISTDIR}/${IMAGENAME}. See docs/reference/pipeline.
 WORLD = ${BUILDDIR}/rootfs
 
 base:
@@ -26,8 +23,6 @@ prune: base
 	printf "[01-prune] done. Size of ${WORLD}: "
 	du -sh ${WORLD} | awk '{print $$1}'
 
-# offline-packages runs after prune: prune wipes any stale usr/freebsd-packages,
-# then 03 re-assembles the offline repo fresh from the cache/ISO.
 trim-kernel: prune offline-packages
 	sh scripts/02-trim-kernel.sh -b ${WORLD} -k "${INSTALLER_KERNEL_MODULES}"
 
@@ -41,19 +36,11 @@ bootloader: installer
 diskimage: bootloader
 	sh scripts/07-diskimage.sh -b ${BUILDDIR} -d ${DISTDIR} -n ${IMAGENAME}
 
-# --- docs ---
-# The wiki target builds flattened Markdown into build/docs, the GitHub wiki
-# submodule (freebsd-installer-bootstrap.wiki.git). Commit + push there to
-# publish the wiki. The html target is the local/standalone HTML build.
-wiki:
+docs:
 	pipenv run sphinx-build -b gwiki -d docs/_build/gwiki-doctrees docs build/docs
-
-html:
-	pipenv run sphinx-build -b html docs docs/_build/html
 
 clean:
 	-chflags -R noschg build dist 2>/dev/null
-	# Keep build/docs (the wiki submodule); clear only the build tree above it.
 	for d in build/*; do [ "$$d" = "build/docs" ] || rm -rf "$$d"; done
 	rm -rf dist config.log config.status configure~ autom4te.cache/ docs/_build
 
