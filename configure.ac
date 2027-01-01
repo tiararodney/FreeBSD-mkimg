@@ -13,11 +13,17 @@ AC_INIT([freebsd-installer-bootstrap],[0.1])
 AC_ARG_VAR([ISO_URL],[URL of the FreeBSD install ISO (.iso or .iso.xz)])
 AC_ARG_WITH([iso-from-url],
     [AS_HELP_STRING([--with-iso-from-url=URL],
-        [FreeBSD install ISO URL (e.g. https://.../FreeBSD-15.2-RELEASE-amd64-disc1.iso.xz)])],
+        [FreeBSD install ISO URL, .iso or .iso.xz (default: a recent disc1 image)])],
     [ISO_URL="$withval"])
 
+# Default to a FreeBSD disc1 image when no URL is given. Both .iso and .iso.xz
+# work: the build auto-detects .xz and decompresses it. Override with
+# --with-iso-from-url or ISO_URL.
 AS_IF([test -z "$ISO_URL"],
-    [AC_MSG_ERROR([no ISO URL given. Use --with-iso-from-url=URL or ISO_URL=URL])])
+    [ISO_URL="https://download.freebsd.org/releases/ISO-IMAGES/15.2/FreeBSD-15.2-RELEASE-amd64-disc1.iso"
+     AC_MSG_NOTICE([no ISO URL given; defaulting to a recent disc1 image])])
+
+AC_MSG_NOTICE([ISO URL:    $ISO_URL])
 
 # --- required build tools -------------------------------------------------
 # The pipeline (scripts/ + Makefile) needs these programs. Check for them up
@@ -50,7 +56,6 @@ AS_IF([test -z "$ISO_VERSION" -o -z "$ISO_ARCH"],
 ISO_MAJOR=$(echo "$ISO_VERSION" | cut -d. -f1)
 ISO_MINOR=$(echo "$ISO_VERSION" | cut -d. -f2)
 
-AC_MSG_NOTICE([ISO:        $ISO_URL])
 AC_MSG_NOTICE([version:    $ISO_VERSION  (major $ISO_MAJOR, minor $ISO_MINOR)  arch: $ISO_ARCH])
 
 # Derived URLs.

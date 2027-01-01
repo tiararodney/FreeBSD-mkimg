@@ -1268,8 +1268,8 @@ if test -n "$ac_init_help"; then
 Optional Packages:
   --with-PACKAGE[=ARG]    use PACKAGE [ARG=yes]
   --without-PACKAGE       do not use PACKAGE (same as --with-PACKAGE=no)
-  --with-iso-from-url=URL FreeBSD install ISO URL (e.g.
-                          https://.../FreeBSD-15.2-RELEASE-amd64-disc1.iso.xz)
+  --with-iso-from-url=URL FreeBSD install ISO URL, .iso or .iso.xz (default: a
+                          recent disc1 image)
 
 Some influential environment variables:
   ISO_URL     URL of the FreeBSD install ISO (.iso or .iso.xz)
@@ -1780,10 +1780,18 @@ then :
 fi
 
 
+# Default to a FreeBSD disc1 image when no URL is given. Both .iso and .iso.xz
+# work: the build auto-detects .xz and decompresses it. Override with
+# --with-iso-from-url or ISO_URL.
 if test -z "$ISO_URL"
 then :
-  as_fn_error $? "no ISO URL given. Use --with-iso-from-url=URL or ISO_URL=URL" "$LINENO" 5
+  ISO_URL="https://download.freebsd.org/releases/ISO-IMAGES/15.2/FreeBSD-15.2-RELEASE-amd64-disc1.iso"
+     { printf '%s\n' "$as_me:${as_lineno-$LINENO}: no ISO URL given; defaulting to a recent disc1 image" >&5
+printf '%s\n' "$as_me: no ISO URL given; defaulting to a recent disc1 image" >&6;}
 fi
+
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: ISO URL:    $ISO_URL" >&5
+printf '%s\n' "$as_me: ISO URL:    $ISO_URL" >&6;}
 
 # --- required build tools -------------------------------------------------
 # The pipeline (scripts/ + Makefile) needs these programs. Check for them up
@@ -1830,8 +1838,6 @@ fi
 ISO_MAJOR=$(echo "$ISO_VERSION" | cut -d. -f1)
 ISO_MINOR=$(echo "$ISO_VERSION" | cut -d. -f2)
 
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: ISO:        $ISO_URL" >&5
-printf '%s\n' "$as_me: ISO:        $ISO_URL" >&6;}
 { printf '%s\n' "$as_me:${as_lineno-$LINENO}: version:    $ISO_VERSION  (major $ISO_MAJOR, minor $ISO_MINOR)  arch: $ISO_ARCH" >&5
 printf '%s\n' "$as_me: version:    $ISO_VERSION  (major $ISO_MAJOR, minor $ISO_MINOR)  arch: $ISO_ARCH" >&6;}
 

@@ -19,18 +19,27 @@ Requirements
 Procedure
 =========
 
-#. Get the ISO URL. Use the ``.iso.xz`` form of the disc1 image:
+#. Get the ISO URL. Both ``.iso`` and ``.iso.xz`` work; the build
+   auto-detects ``.xz`` and decompresses it. A disc1 image looks like:
 
    .. code-block:: text
 
-       https://download.freebsd.org/releases/ISO-IMAGES/15.2/FreeBSD-15.2-RELEASE-amd64-disc1.iso.xz
+       https://download.freebsd.org/releases/ISO-IMAGES/15.2/FreeBSD-15.2-RELEASE-amd64-disc1.iso
 
-#. Configure the build. The ISO URL is the only input. ``configure``
-   derives the version, arch, and package repo from it.
+#. Configure the build. The ISO URL is optional: with no URL, configure
+   defaults to a recent disc1 image and prints the URL it uses. Pass
+   ``--with-iso-from-url=URL`` to pick your own. ``configure`` derives the
+   version, arch, and package repo from the URL.
 
    .. code-block:: sh
 
        ./configure --with-iso-from-url=URL
+
+   Or accept the default:
+
+   .. code-block:: sh
+
+       ./configure
 
    This writes ``Makefile`` and ``.env``. It also fetches the ISO on the
    first run and attaches it. Knobs live in ``.env``; see
