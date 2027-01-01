@@ -18,8 +18,8 @@ It's probably obvious, but the disclaimer is, that you need a FreeBSD
 installation to use it... But if that prerequisite is met, it's basically just:
 
 ```sh
-./configure --with-iso-from-url=URL   # e.g. .../FreeBSD-15.2-RELEASE-amd64-disc1.iso.xz
-sudo make diskimage                   # -> dist/FreeBSD-<ver>-<arch>.img
+./configure --with-iso-from-url=https://download.freebsd.org/releases/ISO-IMAGES/15.2/FreeBSD-15.2-RELEASE-amd64-disc1.iso.xz
+sudo make diskimage # -> dist/FreeBSD-<ver>-<arch>.img
 ```
 
 [Read the Wiki](https://github.com/tiararodney/freebsd-installer-bootstrap/wiki)

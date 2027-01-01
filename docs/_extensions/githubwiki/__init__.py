@@ -30,11 +30,12 @@ from typing import Set
 
 from docutils import nodes
 from sphinx.application import Sphinx
+from sphinx import addnodes
 
 __version__ = "1.0.0"
 
-# A generated-page link: [text](path.md) or [text](path.md#anchor).
-_LINK_RE = re.compile(r"\]\((?P<target>[^)>\s]+?)(?P<anchor>#[^)]*)?\)")
+# A generated-page link: [text](path), [text](path.md), or with #anchor.
+_LINK_RE = re.compile(r"\]\((?P<target>[^)>\s#]+?)(?P<anchor>#[^)]*)?\)")
 
 
 def _page(docname: str) -> str:
@@ -58,22 +59,24 @@ class _Wiki:
         return self.map.get(docname, _page(docname))
 
     def rewrite(self, text: str) -> str:
-        """Point internal ``.md`` links at the flattened wiki page names.
+        """Point internal links at the flattened wiki page names.
 
-        Every page lives at the wiki root after flattening, so links are
-        bare filenames with no ``../`` or subdirectory prefix.
+        Every page lives at the wiki root after flattening. GitHub links to
+        a wiki page by its name (no ``.md``), so drop the suffix here -- a
+        ``.md`` link renders the raw file instead of the page.
         """
 
         def sub(match: re.Match) -> str:
             target = match.group("target")
             anchor = match.group("anchor") or ""
+            if target.startswith(("http://", "https://", "mailto:")):
+                return match.group(0)  # external; leave it
             rel = target.lstrip("./")
-            if not rel.endswith(".md"):
-                return match.group(0)  # not a page link; leave it
-            docname = rel[:-3]
-            if docname not in self.map:
-                return match.group(0)  # external or unknown .md
-            return f"]({self.page(docname)}.md{anchor})"
+            if rel.endswith(".md"):
+                rel = rel[:-3]
+            if rel not in self.map:
+                return match.group(0)  # not one of our pages
+            return f"]({self.page(rel)}{anchor})"
 
         return _LINK_RE.sub(sub, text)
 
@@ -127,6 +130,49 @@ def _make_builder():
             os.makedirs(os.path.dirname(out_filename) or ".", exist_ok=True)
             with open(out_filename, "w", encoding="utf-8") as fh:
                 fh.write(text)
+
+        def finish(self):
+            super().finish()
+            self._write_sidebar()
+
+        def _write_sidebar(self):
+            """Write ``_Sidebar.md`` so the wiki sidebar shows readable titles
+
+            GitHub builds its sidebar from page filenames (the flattened
+            slugs). A ``_Sidebar.md`` page overrides that with custom
+            content. Build it from the toctree structure and each page's
+            H1 title, grouped by section.
+            """
+            import io as _io
+
+            # page name -> title (from the first heading in its doctree)
+            titles = {}
+            for docname in self.env.found_docs:
+                doctree = self.env.get_doctree(docname)
+                for node in doctree.findall(nodes.title):
+                    titles[self._wiki.page(docname)] = node.astext()
+                    break
+
+            lines = ["**FreeBSD Installer Image Recipe**", ""]
+            self._toc_lines(self.env.config.root_doc, lines, titles, depth=0)
+            sidebar = "\n".join(lines).rstrip() + "\n"
+            with _io.open(os.path.join(self.outdir, "_Sidebar.md"), "w", encoding="utf-8") as fh:
+                fh.write(sidebar)
+
+        def _toc_lines(self, docname, lines, titles, depth):
+            """Emit one sidebar bullet per toctree entry (recursively)."""
+            doctree = self.env.get_doctree(docname)
+            for toctree in doctree.findall(addnodes.toctree):
+                for entry in toctree.get("entries", []):
+                    # entries are (title, docname) pairs.
+                    child = entry[1] if len(entry) > 1 else entry[0]
+                    if not child or child not in self._wiki.map:
+                        continue
+                    page = self._wiki.page(child)
+                    title = titles.get(page, page)
+                    indent = "  " * depth
+                    lines.append(f"{indent}* [{title}]({page})")
+                    self._toc_lines(child, lines, titles, depth + 1)
 
     return GwikiBuilder
 
