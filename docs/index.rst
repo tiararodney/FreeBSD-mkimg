@@ -47,5 +47,3 @@ Contents
 
     glossary
 
-* :ref:`genindex`
-* :ref:`search`

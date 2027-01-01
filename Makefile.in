@@ -41,7 +41,21 @@ bootloader: installer
 diskimage: bootloader
 	sh scripts/07-diskimage.sh -b ${BUILDDIR} -d ${DISTDIR} -n ${IMAGENAME}
 
+# --- docs ---
+# The wiki target builds flattened Markdown into build/docs, the GitHub wiki
+# submodule (freebsd-installer-bootstrap.wiki.git). Commit + push there to
+# publish the wiki. The html target is the local/standalone HTML build.
+wiki:
+	pipenv run sphinx-build -b gwiki -d docs/_build/gwiki-doctrees docs build/docs
+
+html:
+	pipenv run sphinx-build -b html docs docs/_build/html
+
 clean:
 	-chflags -R noschg build dist 2>/dev/null
-	rm -vrf build dist config.log config.status configure~ autom4te.cache/
+	# Keep build/docs (the wiki submodule); clear only the build tree above it.
+	for d in build/*; do [ "$$d" = "build/docs" ] || rm -rf "$$d"; done
+	rm -rf dist config.log config.status configure~ autom4te.cache/ docs/_build
+
+.PHONY: base offline-packages prune trim-kernel installer bootloader diskimage wiki html clean
 

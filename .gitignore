@@ -6,6 +6,7 @@
 /configure~
 /.env
 /build/
+!/build/docs/
 /dist/
 /data/
 /.cache/

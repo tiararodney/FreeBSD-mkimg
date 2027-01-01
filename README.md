@@ -22,6 +22,7 @@ installation to use it... But if that prerequisite is met, it's basically just:
 sudo make diskimage                   # -> dist/FreeBSD-<ver>-<arch>.img
 ```
 
-[Read the docs](docs/) for a deep-dive into all the knobs and quirks.
+[Read the Wiki](https://github.com/tiararodney/freebsd-installer-bootstrap/wiki)
+for a deep-dive into all the knobs and quirks.
 
-Licensed under FreeBSD license (see <LICENSE>)
+Licensed under FreeBSD license (see [LICENSE](LICENSE))
