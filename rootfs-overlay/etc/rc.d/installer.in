@@ -129,14 +129,14 @@ installer_start()
 		chmod +x "$INSTALLER_SCRIPT"
 		beep started
 		if bsdinstall script "$INSTALLER_SCRIPT"; then
-			beep success
+			beep fryer
 			# Install is done. The target is provisioned on ITS first boot by
 			# nuageinit (the /firstboot sentinel + nuageinit_enable are in place).
 			# Power OFF rather than reboot: the installer medium may still be
 			# first in the boot order, so rebooting could re-run the install in an
 			# endless loop. shutdown is unambiguous -- the operator (or firmware
 			# boot order) brings the target up when ready.
-			beep goodbye
+			beep goodbye-xp
 			shutdown -p now
 		else
 			beep failure
