@@ -9,15 +9,18 @@ Build configuration has two stages: ``./configure``, then ``.env``.
 Configure input
 ===============
 
-``configure`` takes one input: the ISO URL.
+``configure`` takes the ISO URL as its input. The URL is optional: with
+none, configure defaults to a recent disc1 image and prints the URL it
+uses. Both ``.iso`` and ``.iso.xz`` work.
 
 .. code-block:: sh
 
-    ./configure --with-iso-from-url=URL
+    ./configure --with-iso-from-url=URL   # pick your own ISO
+    ./configure                           # accept the default disc1
 
-The URL is the only input. Configure derives the rest from the URL name:
-the version, the architecture, the package repo URL, and the checksum URL.
-If the URL ends in ``.xz``, configure decompresses the ISO after fetch.
+Configure derives the rest from the URL name: the version, the
+architecture, the package repo URL, and the checksum URL. If the URL ends
+in ``.xz``, configure decompresses the ISO after fetch.
 
 Required tools
 --------------

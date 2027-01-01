@@ -11,8 +11,10 @@ Requirements
 ============
 
 * A built image. See :doc:`build-an-image`.
-* The ``iso`` package source, so the offline repo is in the image. See
-  :doc:`/reference/config`.
+* An offline package repo in the image. This is what ``OFFLINE_PACKAGES``
+  builds. The packages can come from the mounted ISO (``PKG_SOURCE=iso``)
+  or from a remote pkg repo (``PKG_SOURCE=remote``, fetched and cached
+  once). See :doc:`/reference/config`.
 * A :doc:`/concepts/config-volume` with ``/install.sh``.
 
 Config volume
