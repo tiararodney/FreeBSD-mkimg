@@ -26,7 +26,15 @@ set -e
 cd "$(dirname "$0")/.."
 
 VM=vmtest
-IMG=dist/vm.img
+# Locate the installer image: IMAGENAME from .env, else the first dist/*.img.
+IMAGENAME="$(sed -n "s/^IMAGENAME=//p" .env 2>/dev/null | head -1 | tr -d "\"'")"
+if [ -n "$IMAGENAME" ] && [ -f "dist/$IMAGENAME" ]; then
+	IMG="dist/$IMAGENAME"
+else
+	IMG="$(ls dist/*.img 2>/dev/null | head -1)"
+fi
+[ -n "$IMG" ] && [ -f "$IMG" ] || { echo "no installer image in dist/; run: sudo make diskimage" >&2; exit 66; }
+echo "    image: $IMG"
 CFG=/tmp/config-2.img
 TGT=/tmp/target.img
 DSP=/dev/dsp0
