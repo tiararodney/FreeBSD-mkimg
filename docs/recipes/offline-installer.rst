@@ -47,7 +47,8 @@ Run it
 ======
 
 #. Build the config-2 volume: a small VFAT image labeled ``config-2``,
-   holding your ``install.sh``.
+   holding your ``install.sh``. The full steps are in
+   :doc:`/howto/build-a-config-volume`. In short:
 
    .. code-block:: sh
 

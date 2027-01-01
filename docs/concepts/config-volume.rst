@@ -48,5 +48,5 @@ Lookup happens by label. The image searches for a device labeled
 ``config-2``. ``nuageinit`` uses the same convention, so one volume serves
 both the installer and the target.
 
-Either ISO9660 or VFAT works. VFAT is easiest to edit. The test scripts
-build a VFAT volume. See :doc:`/recipes/index`.
+Either ISO9660 or VFAT works. VFAT is easiest to edit. To build one, see
+:doc:`/howto/build-a-config-volume`.

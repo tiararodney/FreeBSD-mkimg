@@ -62,10 +62,10 @@ These cost time to find. They apply to the test harness.
 Run it
 ======
 
-#. Build the config-2 volume with your ``install.sh``. The steps are the
-   same as offline; see :doc:`offline-installer`. The difference is what
-   the script sets: point it at a package repo, and bring up the network
-   in the preamble.
+#. Build the config-2 volume with your ``install.sh``. The steps are in
+   :doc:`/howto/build-a-config-volume`. The difference from offline is
+   what the script sets: point it at a package repo, and bring up the
+   network in the preamble.
 
 #. Make an empty target disk and bring up the tap on the bridge.
 
