@@ -24,7 +24,7 @@ cleanup() {
 	sudo umount /tmp/cfgmnt 2>/dev/null || :
 	sudo mdconfig -d -u 9 2>/dev/null || :
 }
-[ "$1" = "-k" ] || trap cleanup EXIT
+[ "$1" = "-k" ] || trap cleanup EXIT INT TERM
 sudo pkill -9 bhyveload 2>/dev/null || :
 sudo pkill -9 bhyve 2>/dev/null || :
 cleanup
