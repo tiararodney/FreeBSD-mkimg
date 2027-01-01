@@ -10,12 +10,15 @@ offline package repo, and the install reads it from the disk.
 Requirements
 ============
 
-* A built image. See :doc:`build-an-image`.
-* An offline package repo in the image. This is what ``OFFLINE_PACKAGES``
-  builds. The packages can come from the mounted ISO (``PKG_SOURCE=iso``)
-  or from a remote pkg repo (``PKG_SOURCE=remote``, fetched and cached
-  once). See :doc:`/reference/config`.
+* A built image that carries the offline package repo. Build it with
+  ``OFFLINE_PACKAGES`` set; the build bakes the repo into the image. See
+  :doc:`build-an-image` and :doc:`/reference/config`.
 * A :doc:`/concepts/config-volume` with ``/install.sh``.
+* A target disk for the install to write to.
+
+The image needs no ISO and no network at install time. The packages are
+already inside it. Where the build got them (the mounted ISO or a remote
+pkg repo) is a build-time choice; see :doc:`/reference/config`.
 
 Config volume
 =============

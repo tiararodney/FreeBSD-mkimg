@@ -19,7 +19,11 @@ Requirements
 Procedure
 =========
 
-#. Get the ISO URL. Both ``.iso`` and ``.iso.xz`` work; the build
+The build is keyed off a FreeBSD disc1 image. ``configure`` reads its URL
+to learn the version and arch. The image is a source: the world and any
+offline packages come from it, or from the remote pkg repo instead.
+
+#. Pick the ISO URL. Both ``.iso`` and ``.iso.xz`` work; the build
    auto-detects ``.xz`` and decompresses it. A disc1 image looks like:
 
    .. code-block:: text

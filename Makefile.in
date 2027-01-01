@@ -44,5 +44,5 @@ clean:
 	for d in build/*; do [ "$$d" = "build/docs" ] || rm -rf "$$d"; done
 	rm -rf dist config.log config.status configure~ autom4te.cache/ docs/_build
 
-.PHONY: base offline-packages prune trim-kernel installer bootloader diskimage wiki html clean
+.PHONY: base offline-packages prune trim-kernel installer bootloader diskimage docs clean
 
