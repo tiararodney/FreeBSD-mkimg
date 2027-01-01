@@ -25,8 +25,8 @@ cleanup() {
 	sudo mdconfig -d -u 9 2>/dev/null || :
 }
 [ "$1" = "-k" ] || trap cleanup EXIT INT TERM
-sudo pkill -9 bhyveload 2>/dev/null || :
-sudo pkill -9 bhyve 2>/dev/null || :
+# Tear down only our own throwaway $VM. Never pkill bhyve: that would
+# kill every VM on the host, including ones we do not own.
 cleanup
 
 # --- build a config-2 volume (VFAT, label config-2) with a trivial install.sh ---
