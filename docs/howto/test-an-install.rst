@@ -19,15 +19,15 @@ Test scripts
 
 There are two install tests. They differ in where the packages come from.
 
-``scripts/test-install-offline.sh``
+``tests/test-install-offline.sh``
     Runs an offline install. It needs no network. See
     :doc:`/recipes/offline-installer`.
 
-``scripts/test-install.sh``
+``tests/test-install.sh``
     Runs an online install. It needs a network. See
     :doc:`/recipes/online-installer`.
 
-There is also ``scripts/test-boot-target.sh``. It runs the offline install
+There is also ``tests/test-boot-target.sh``. It runs the offline install
 and then boots the installed target. Use it to check the
 :doc:`/concepts/firstboot` handoff.
 
@@ -38,13 +38,13 @@ Run the test as root. It prints the progress and the result.
 
 .. code-block:: sh
 
-    sudo sh scripts/test-install-offline.sh
+    sudo sh tests/test-install-offline.sh
 
 To keep the VM up for inspection, use ``-k``.
 
 .. code-block:: sh
 
-    sudo sh scripts/test-install-offline.sh -k
+    sudo sh tests/test-install-offline.sh -k
 
 What a test does
 ================

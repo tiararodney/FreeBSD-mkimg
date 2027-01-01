@@ -42,7 +42,7 @@ preamble is the part before the first ``#!/`` line. ``bsdinstall`` sources
 it before the install steps run. Set a static address or run ``dhclient``.
 
 The test setup uses a tap and a bridge. bhyve slirp does not answer DHCP
-for this. The details are in ``scripts/test-install.sh``.
+for this. The details are in ``tests/test-install.sh``.
 
 Network gotchas
 ---------------
@@ -57,7 +57,7 @@ These cost time to find. They apply to the test harness.
   the NAT forwards, such as ``1.1.1.1``.
 * **Static address on the bridge subnet.** Give the guest a static address
   on the bridge network and the host as gateway. See
-  ``scripts/test-install.sh``.
+  ``tests/test-install.sh``.
 
 Run it
 ======
@@ -75,5 +75,5 @@ Run it
 Throwaway test
 ==============
 
-``scripts/test-install.sh`` runs the online install. It uses a VM named
+``tests/test-install.sh`` runs the online install. It uses a VM named
 ``vmtest`` and destroys it on finish.

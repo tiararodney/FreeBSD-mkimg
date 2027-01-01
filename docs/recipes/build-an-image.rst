@@ -4,24 +4,37 @@
 Build an image
 ##############
 
-This recipe makes the installer image. Two inputs: a FreeBSD host and the
-disc1 ISO URL. The output is ``dist/<id>.img``, ready to boot.
+This recipe turns a FreeBSD ISO URL into a bootable installer image. It
+walks you end to end: check the host, run two commands, confirm the
+result. The image is ``dist/<id>.img``, ready to boot on UEFI and BIOS.
 
 Requirements
 ============
 
-* A FreeBSD host.
-* The disc1 ISO URL. The build can fetch it. See
-  :doc:`/reference/config`.
+* A FreeBSD host. The build needs ``pkg``, ``makefs``, ``mkimg``,
+  ``mdconfig``, ``gpart``, and ``fetch``. ``./configure`` checks for them
+  and names any that are missing.
+* The disc1 ISO URL. The build fetches it on the first run and caches it.
 
 Procedure
 =========
 
-#. Configure the build. The ISO URL is the only input.
+#. Get the ISO URL. Use the ``.iso.xz`` form of the disc1 image:
+
+   .. code-block:: text
+
+       https://download.freebsd.org/releases/ISO-IMAGES/15.2/FreeBSD-15.2-RELEASE-amd64-disc1.iso.xz
+
+#. Configure the build. The ISO URL is the only input. ``configure``
+   derives the version, arch, and package repo from it.
 
    .. code-block:: sh
 
        ./configure --with-iso-from-url=URL
+
+   This writes ``Makefile`` and ``.env``. It also fetches the ISO on the
+   first run and attaches it. Knobs live in ``.env``; see
+   :doc:`/reference/config`.
 
 #. Build the image. Run as root.
 
@@ -29,18 +42,30 @@ Procedure
 
        sudo make diskimage
 
-This runs the whole pipeline. Steps: :doc:`/reference/pipeline`.
-Knobs: :doc:`/reference/config`.
+   This runs the whole pipeline: install the world, prune it, stage any
+   offline repo, trim the kernel, add the installer engine and bootloader,
+   then pack the disk image. The steps are in
+   :doc:`/reference/pipeline`.
 
 Check the result
 ================
 
-The output is ``dist/<id>.img``, a GPT disk image that boots on UEFI and
-BIOS (``<id>`` is ``FreeBSD-<ver>-<arch>``). See :doc:`/concepts/image`
-for what is inside.
+The output is ``dist/<id>.img``, where ``<id>`` is
+``FreeBSD-<ver>-<arch>`` (for example ``FreeBSD-15.2-amd64.img``). Confirm
+it exists and check its size:
+
+.. code-block:: sh
+
+    ls -lh dist/
+
+A 15.2 amd64 build is about 373 MB with an offline repo, or about 283 MB
+without one. ``gpart show dist/<id>.img`` lists the GPT: a BIOS boot
+block, an EFI partition, and the root filesystem labeled ``rootfs``.
 
 Next steps
 ==========
 
-To run the image, use :doc:`bhyve-installation`. To install a target, use
-:doc:`offline-installer` or :doc:`online-installer`.
+The image is a generic installer vehicle. To run it, use
+:doc:`bhyve-installation`. To install a target, use
+:doc:`offline-installer` or :doc:`online-installer`. What the install
+does comes from a :doc:`/concepts/config-volume`.

@@ -42,7 +42,7 @@ Run it
 ======
 
 #. Build a config volume with the install script. The test script shows
-   how. See ``scripts/test-install-offline.sh``.
+   how. See ``tests/test-install-offline.sh``.
 
 #. Attach the config volume and a target disk to the VM.
 
@@ -56,7 +56,7 @@ Run it
 Throwaway test
 ==============
 
-``scripts/test-install-offline.sh`` runs the whole install. It needs no
+``tests/test-install-offline.sh`` runs the whole install. It needs no
 network, uses a VM named ``vmtest``, and destroys it on finish.
 
 To keep the VM up for inspection, use ``-k``. The test beeps at each stage.
