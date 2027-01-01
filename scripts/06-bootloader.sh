@@ -3,11 +3,15 @@
 usage() {
     cat <<EOF
 $0: [-b builddir] [-h]
-Stage boot blocks (BIOS: pmbr/gptboot; UEFI: ESP/loader.efi) into
-builddir/bootblocks/, for later assembly into a GPT disk image via mkimg(8).
-The world lives in builddir/rootfs; boot blocks come from its boot/ dir (the
-installed world already ships them), so no ISO is needed. Also write the root
-fstab and loader.conf into the world.
+Stage shared boot blocks (BIOS: pmbr/gptboot + cdboot; UEFI: ESP/loader.efi)
+into builddir/bootblocks/, for later assembly into a disk image (mkimg) or a
+bootable ISO (makefs -t cd9660). The world lives in builddir/rootfs/base;
+boot blocks come from its boot/ dir (the installed world already ships them),
+so no ISO is needed.
+
+Target-specific root config (etc/fstab, boot/loader.conf) is NOT written here:
+07-diskimage.sh and 08-isodisk.sh each stage their own copy of the base world
+and write it there, so the two targets never contaminate each other.
 EOF
 }
 
@@ -36,12 +40,14 @@ BUILDROOT="$(cd "$BUILDROOT" && pwd)"
 
 BLOCKS="$BUILDROOT/bootblocks"
 mkdir -p "$BLOCKS"
-WORLD="$BUILDROOT/rootfs"
+WORLD="$BUILDROOT/rootfs/base"
 SRCBOOT="$WORLD"/boot
 
 # --- BIOS: MBR bootstrap + GPT boot loader ---
 cp -Rp "$SRCBOOT/pmbr" "$BLOCKS/pmbr"
 cp -Rp "$SRCBOOT/gptboot" "$BLOCKS/gptboot"
+# cdboot: the no-emulation BIOS El Torito boot image, used by 08-isodisk.sh.
+cp -Rp "$SRCBOOT/cdboot" "$BLOCKS/cdboot"
 
 # --- UEFI: ESP (FAT) containing loader.efi as bootx64.efi ---
 ESPDIR="$BLOCKS/esp"
@@ -54,20 +60,7 @@ makefs -t msdos -o fat_type=16 -s 512k "$BLOCKS/efi.img" "$ESPDIR" || {
     exit 1
 }
 
-# --- root filesystem's /etc/fstab: real UFS root (not mfsroot) ---
-# (Written into the world before makefs -t ffs; done here for visibility.)
-cat > "$WORLD/etc/fstab" <<'EOF'
-# Device                Mountpoint      FStype  Options         Dump    Pass
-/dev/gpt/rootfs         /               ufs     rw              1       1
-EOF
-
-# --- /boot/loader.conf: skip the autoboot delay + boot menu (headless, unattended) ---
-# The loader's default is a 5s autoboot countdown; the installer needs none.
-cat > "$WORLD/boot/loader.conf" <<'EOF'
-autoboot_delay="0"
-beastie_disable="YES"
-loader_logo="none"
-EOF
-
-echo "[06-bootloader] staged boot blocks at $BLOCKS/"
+# --- shared boot blocks staged. Root config (etc/fstab, boot/loader.conf) is
+# written per-target by 07/08 into their own staged world copy. ---
+echo "[06-bootloader] staged shared boot blocks at $BLOCKS/"
 ls -la "$BLOCKS/"

@@ -5,8 +5,12 @@ usage() {
 $0: [-b builddir] [-d distdir] [-n image-name] [-h]
 Assemble a bootable GPT disk image (BIOS + UEFI) via mkimg(8):
   freebsd-boot (gptboot, BIOS) + freebsd-efi (ESP) + freebsd-ufs (rootfs).
-The world lives in builddir/rootfs; intermediates (bootblocks/, root.fs) are
-staged in builddir. Output: distdir/image-name (raw GPT image).
+The shared world lives in builddir/rootfs/base; this stages it into
+builddir/rootfs/disk (hardlink copy), writes the disk root config there
+(etc/fstab -> /dev/gpt/rootfs, boot/loader.conf), and bakes that. The base
+tree is never mutated, so diskimage and isodisk do not contaminate each other.
+Intermediates (bootblocks/, root.fs, rootfs/disk) are staged in builddir.
+Output: distdir/image-name (raw GPT image).
 EOF
 }
 
@@ -39,8 +43,30 @@ BUILDDIR="$(cd "$BUILDDIR" && pwd)"
 mkdir -p "$DISTDIR" || { echo "[ERROR]: cannot create distdir $DISTDIR" >&2; exit 1; }
 DISTDIR="$(cd "$DISTDIR" && pwd)"
 [ -n "$DISTDIR" ] || { echo "[ERROR]: distdir $DISTDIR did not resolve" >&2; exit 1; }
-WORLD="$BUILDDIR/rootfs"
+WORLD="$BUILDDIR/rootfs/base"
 BLOCKS="$BUILDDIR/bootblocks"
+
+# --- stage a per-target world: hardlink copy of base + disk root config ---
+# Hardlinks keep this cheap and leave base immutable. Only etc/fstab and
+# boot/loader.conf diverge. Writing into a hardlinked file would mutate the
+# shared inode (and leak into base/iso), so we rm -f first, then write a fresh
+# inode for the staged copy.
+STAGE="$BUILDDIR/rootfs/disk"
+rm -rf "$STAGE"
+mkdir -p "$STAGE"
+cp -al "$WORLD"/. "$STAGE"/ 2>/dev/null || cp -a "$WORLD"/. "$STAGE"/
+
+# disk root config
+rm -f "$STAGE/etc/fstab" "$STAGE/boot/loader.conf"
+cat > "$STAGE/etc/fstab" <<'EOF'
+# Device                Mountpoint      FStype  Options         Dump    Pass
+/dev/gpt/rootfs         /               ufs     rw              1       1
+EOF
+cat > "$STAGE/boot/loader.conf" <<'EOF'
+autoboot_delay="0"
+beastie_disable="YES"
+loader_logo="none"
+EOF
 
 # --- root filesystem image (UFS) from build/ ---
 # The installer runs 'pkg bootstrap' and the install itself, which write to the
@@ -51,7 +77,7 @@ ROOTFS="$BUILDDIR/root.fs"
 if [ -n "$ROOTFS_SIZE" ]; then
     IMGSIZE="$ROOTFS_SIZE"
 else
-    _mb=$(du -sm "$WORLD" | cut -f1)
+    _mb=$(du -sm "$STAGE" | cut -f1)
     _headroom=${ROOTFS_HEADROOM_MB:-128}
     _floor=${ROOTFS_MIN_MB:-256}
     _need=$((_mb + _headroom))
@@ -63,7 +89,7 @@ makefs -t ffs \
     -o version=2,bsize=32768,fsize=4096 \
     -o label=rootfs \
     -s "$IMGSIZE" \
-    "$ROOTFS" "$WORLD"
+    "$ROOTFS" "$STAGE"
 [ $? -ne 0 ] && { echo "[ERROR]: makefs root.fs failed" >&2; exit 1; }
 
 # --- assemble GPT disk: BIOS boot + UEFI ESP + UFS root ---

@@ -2,7 +2,7 @@ IMAGEDIR = @ISO_MOUNTPOINT@
 
 .include ".env"
 
-WORLD = ${BUILDDIR}/rootfs
+WORLD = ${BUILDDIR}/rootfs/base
 
 base:
 .if ${PKG_SOURCE} == "remote"
@@ -36,6 +36,9 @@ bootloader: installer
 diskimage: bootloader
 	sh scripts/07-diskimage.sh -b ${BUILDDIR} -d ${DISTDIR} -n ${IMAGENAME}
 
+isodisk: bootloader
+	sh scripts/08-isodisk.sh -b ${BUILDDIR} -d ${DISTDIR} -n ${IMAGENAME%.img}.iso
+
 docs:
 	pipenv run sphinx-build -b gwiki -d docs/_build/gwiki-doctrees docs build/docs
 
@@ -44,5 +47,5 @@ clean:
 	for d in build/*; do [ "$$d" = "build/docs" ] || rm -rf "$$d"; done
 	rm -rf dist config.log config.status configure~ autom4te.cache/ docs/_build
 
-.PHONY: base offline-packages prune trim-kernel installer bootloader diskimage docs clean
+.PHONY: base offline-packages prune trim-kernel installer bootloader diskimage isodisk docs clean
 
