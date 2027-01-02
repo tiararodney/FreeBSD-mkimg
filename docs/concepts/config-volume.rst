@@ -31,8 +31,15 @@ The ``installer`` service runs it at boot. See :doc:`install-content`.
 ----------------------
 
 Firstboot provisioning data lives here. ``nuageinit`` reads it after the
-target is installed, then sets the hostname, SSH keys, and network. See
-:doc:`firstboot`.
+target is installed, then sets the hostname, SSH keys, and network. Two
+files:
+
+.. code-block:: text
+
+    /openstack/latest/user-data       # the #cloud-config (users, hostname)
+    /openstack/latest/meta_data.json  # the instance metadata
+
+``nuageinit`` needs both. See :doc:`firstboot`.
 
 Why a separate volume
 =====================

@@ -33,18 +33,25 @@ Procedure
 
        sudo newfs_msdos -L config-2 /tmp/config-2.img
 
-#. Attach the image, copy your ``install.sh`` onto it, and detach.
+#. Attach the image, copy the install content onto it, and detach. The
+   content is three files: ``install.sh``, ``openstack/latest/user-data``,
+   and ``openstack/latest/meta_data.json``. ``nuageinit`` needs the last
+   two.
 
    .. code-block:: sh
 
        sudo mdconfig -a -t vnode -f /tmp/config-2.img -u 9
        sudo mount -t msdosfs /dev/md9 /mnt
        sudo cp install.sh /mnt/install.sh
+       sudo mkdir -p /mnt/openstack/latest
+       sudo cp user-data /mnt/openstack/latest/user-data
+       sudo cp meta_data.json /mnt/openstack/latest/meta_data.json
        sudo umount /mnt
        sudo mdconfig -d -u 9
 
-The volume now carries ``/install.sh``. Add any provisioning data the
-same way: copy it under ``/`` on the volume.
+The volume now carries the install content. ``user-data`` is a
+``#cloud-config`` file; ``meta_data.json`` is the instance metadata. See
+:doc:`/concepts/firstboot`.
 
 Use it
 ======
