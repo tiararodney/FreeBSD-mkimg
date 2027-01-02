@@ -77,6 +77,14 @@ beastie_disable="YES"
 loader_logo="none"
 kernels_autodetect="NO"
 vfs.mountroot.timeout="10"
+# Serial console for Hyper-V / headless: loader AND kernel must both target it.
+comconsole_speed="115200"
+boot_multicons="YES"
+boot_serial="YES"
+console="comconsole,vidconsole"
+# Kernel console: mark COM1 (uart0, 0x3f8) as a console (0x10), or the kernel
+# (after the loader) will not write to serial and the pipe stays silent.
+hint.uart.0.flags="0x10"
 EOF
 
 # --- hybrid El Torito ISO: UEFI (efi.img) + BIOS (cdboot, no-emul) ---
