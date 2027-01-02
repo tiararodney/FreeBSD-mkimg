@@ -21,14 +21,16 @@
 # root nor the config-2 volume) and name it in PARTITIONS.
 _target_disk=""
 for _d in $(sysctl -n kern.disks); do
+	# skip optical drives (read-only installer media)
+	case "$_d" in cd*) continue ;; esac
 	# skip the disk holding our own root (the installer image)
 	if mount -p 2>/dev/null | awk '{print $1}' | grep -q "^/dev/${_d}p[0-9]*\$"; then
 		continue
 	fi
-	# skip the config-2 volume
-	if [ "$(fstyp -l /dev/${_d} 2>/dev/null)" = "msdosfs config-2" ]; then
-		continue
-	fi
+	# skip the config-2 volume (FAT labels are stored uppercase)
+	case "$(fstyp -l /dev/${_d} 2>/dev/null)" in
+		*[cC][oO][nN][fF][iI][gG]-2*) continue ;;
+	esac
 	_target_disk="$_d"
 	break
 done
