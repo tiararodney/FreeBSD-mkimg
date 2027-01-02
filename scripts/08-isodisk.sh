@@ -87,18 +87,20 @@ console="comconsole,vidconsole"
 hint.uart.0.flags="0x10"
 EOF
 
-# --- hybrid El Torito ISO: UEFI (efi.img) + BIOS (cdboot, no-emul) ---
+# --- hybrid El Torito ISO: BIOS (cdboot) + UEFI (efi.img) ---
 # cdboot is the no-emulation BIOS boot image; efi.img is the FAT ESP staged by
 # 06-bootloader.sh (holds EFI/BOOT/BOOTX64.EFI). Order matters: makefs makes
 # the FIRST bootimage the El Torito default/initial entry and the rest secondary
-# sections. UEFI firmware (Hyper-V Gen2) reads the default entry and ignores
-# secondary sections, so EFI must be first or it is not found. BIOS firmware
-# walks the section headers, so it finds cdboot even as a secondary entry.
+# sections. Match FreeBSD's own disc1: BIOS (cdboot) is the default entry, EFI
+# is a secondary section entry. Hyper-V Gen1 BIOS reads the default entry, and
+# Gen2 UEFI walks the section headers to find the EFI entry -- the same layout
+# disc1 uses to boot on both. (An EFI-first layout breaks Gen1 BIOS, which does
+# not fall through to a secondary BIOS entry.)
 OUT="$DISTDIR/$NAME"
 makefs -t cd9660 \
-    -o "bootimage=efi;$BLOCKS/efi.img" \
-    -o no-emul-boot \
     -o "bootimage=i386;$BLOCKS/cdboot" \
+    -o no-emul-boot \
+    -o "bootimage=efi;$BLOCKS/efi.img" \
     -o "label=$LABEL" \
     -o rockridge \
     -o isolevel=2 \
