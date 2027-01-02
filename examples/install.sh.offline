@@ -112,6 +112,9 @@ if [ -n "$_rootdev" ]; then
 	grep -q '^geom_label_load=' /boot/loader.conf 2>/dev/null || \
 		echo 'geom_label_load="YES"' >> /boot/loader.conf
 	sed -i '' -E "s#^${_rootdev}[[:space:]]+/[[:space:]]#/dev/gpt/rootfs\t\t/\t\t#" /etc/fstab
+	# The ESP (msdosfs) cannot be fsck'd; set its dump+pass to 0 0 or the
+	# target's first boot aborts at 'Automatic file system check failed'.
+	sed -i '' -E 's#^(/dev/[^[:space:]]+[[:space:]]+/boot/efi[[:space:]]+msdosfs[[:space:]]+[^[:space:]]+[[:space:]]+)[0-9]+[[:space:]]+[0-9]+#\10 0#' /etc/fstab
 fi
 
 echo "install.sh.offline: post-install done (nuageinit_enable=YES, /firstboot created)"
