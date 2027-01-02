@@ -5,7 +5,7 @@
 /Makefile
 /configure~
 /.env
-/build/
+/build/*
 !/build/docs/
 /dist/
 /data/
