@@ -4,24 +4,27 @@
 Read a Hyper-V serial pipe
 ###########################
 
-A Hyper-V guest writes its console to a named pipe. Reading that pipe is
-how you see what a headless guest prints. This page holds the details that
-are easy to get wrong. Getting them wrong gives a silent pipe, which looks
-like a guest that does not boot when it does.
+By default, you'd probably be debugging a Hyper-V VM via the video console. My
+personal experience is, that it is very tedious (not mentioning the dread when
+the keymap is not yet correctly set). So instead, I am using serial pipes, so
+that I can access the serial console of guest VMs directly.
+
+Here's a quick How-To for doing that.
 
 Assign the pipe first
 =====================
 
-Set the COM port on the guest before you power it on. Generation 2 guests
-do not show COM ports in the Hyper-V Manager window, so set it in
-PowerShell:
+Set the COM port on the guest before you power it on.
+
+Generation 2 guests do not show COM ports in the Hyper-V Manager window, so
+set it in PowerShell:
 
 .. code-block:: powershell
 
     Set-VMComPort -VMName <vm> -Number 1 -Path '\\.\pipe\<name>'
 
-Power-cycle the guest after you change the serial setting. A change made
-to a running guest does not take effect.
+> Power-cycle the guest after you change the serial setting. A change made to a
+> running guest does not take effect.
 
 Open the pipe duplex
 ====================
@@ -35,12 +38,12 @@ it read-only fails to connect. Open it ``InOut``:
         '.', '<name>', [System.IO.Pipes.PipeDirection]::InOut)
     $p.Connect(20000)
 
-Read raw bytes, not lines
-=========================
+Read raw bytes
+==============
 
 ``StreamReader.Peek()`` does not reliably report incoming bytes on a
 named pipe, and ``ReadLine()`` blocks until a newline arrives. A console
-stream has no newlines at the start, so it hangs. Read raw bytes:
+stream has no newlines at the start, so it hangs. Read raw bytes instead:
 
 .. code-block:: powershell
 
@@ -48,14 +51,14 @@ stream has no newlines at the start, so it hangs. Read raw bytes:
     $n = $p.Read($buf, 0, $buf.Length)     # blocks until bytes arrive
     [Text.Encoding]::ASCII.GetString($buf, 0, $n)
 
-Write raw bytes to a file
-=========================
+Write raw bytes
+===============
 
-Do not mix ``Out-File`` and ``AppendAllText``. ``Out-File`` writes UTF-16LE
-and ``AppendAllText`` writes UTF-8; a file with both is read back as one
-encoding and the serial text turns to mojibake. Write raw bytes with a
-``FileStream`` and open it with ``FileShare.ReadWrite`` so you can read the
-log while the reader runs:
+Do not mix ``Out-File`` and ``AppendAllText``. ``Out-File`` writes UTF-16LE and
+``AppendAllText`` writes UTF-8; a file with both is read back as one encoding
+and the serial text turns to junk that might break your console... Write raw
+bytes with a ``FileStream`` and open it with ``FileShare.ReadWrite`` so you can
+read the log while the reader runs:
 
 .. code-block:: powershell
 
@@ -65,7 +68,7 @@ log while the reader runs:
     $fs.Write($buf, 0, $n)      # raw bytes, no string conversion
     $fs.Flush()
 
-Connect after the guest starts
+Connect AFTER the guest starts
 ==============================
 
 The guest's worker process (``vmwp.exe``) creates the pipe when the guest
@@ -88,12 +91,14 @@ connect again:
         Where-Object { $_.CommandLine -match 'reader' } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 
-Do not silence errors
-=====================
-
 A script that sets ``$ErrorActionPreference = "SilentlyContinue"`` hides
 the connect and read errors that explain a silent pipe. Leave it at
 ``Continue`` while you debug.
+
+A pipe with no bytes does not mean the guest did not boot. It can mean the
+reader is wrong, the guest targets video only, or the kernel lost the
+serial console. Confirm a boot with the guest's screen or a known-good
+reader before you conclude the guest failed.
 
 Run the reader detached
 =======================
@@ -125,6 +130,8 @@ The last line marks COM1 (uart0 at ``0x3f8``) as a kernel console. Without
 it the kernel drops serial output after the loader, and the pipe goes
 silent part-way through boot.
 
+> Read more in the [FreeBSD Wiki](https://wiki.freebsd.org/SerialConsole).
+
 Match the framing on the client: 115200, 8 data bits, no parity, one stop
 bit. A terminal client such as PuTTY works:
 
@@ -132,18 +139,11 @@ bit. A terminal client such as PuTTY works:
 
     putty.exe -serial \\.\pipe\<name> -sercfg 115200,8,N,1,N
 
-A silent pipe is not proof
-==========================
+Pipe Reader Example
+===================
 
-A pipe with no bytes does not mean the guest did not boot. It can mean the
-reader is wrong, the guest targets video only, or the kernel lost the
-serial console. Confirm a boot with the guest's screen or a known-good
-reader before you conclude the guest failed.
-
-Complete reader
-===============
-
-A reader that retry-connects, writes raw bytes, and survives a disconnect:
+Here's a reader implementation, that I've been using for debugging, that
+retry-connects, writes raw bytes, and survives a disconnect:
 
 .. code-block:: powershell
 
