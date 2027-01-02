@@ -60,6 +60,18 @@ offline packages come from it, or from the remote pkg repo instead.
    then pack the disk image. The steps are in
    :doc:`/reference/pipeline`.
 
+   To get a bootable ISO instead of a disk image, build the ISO target:
+
+   .. code-block:: sh
+
+       sudo make isodisk
+
+   The output is ``dist/<id>.iso``. It is a hybrid ISO: one file that boots
+   on both UEFI and BIOS, meant to attach as installation media (for
+   example, the virtual DVD of a new VM). It carries the same world as the
+   ``.img``; only the boot medium differs. You can build both; each is
+   independent of the other.
+
 Check the result
 ================
 
@@ -73,7 +85,8 @@ it exists and check its size:
 
 A 15.2 amd64 build is about 373 MB with an offline repo, or about 283 MB
 without one. ``gpart show dist/<id>.img`` lists the GPT: a BIOS boot
-block, an EFI partition, and the root filesystem labeled ``rootfs``.
+block, an EFI partition, and the root filesystem labeled ``rootfs``. If
+you ran ``make isodisk``, ``dist/<id>.iso`` is the install-media ISO.
 
 Next steps
 ==========

@@ -37,10 +37,13 @@ Naming follows order: the number is the step.
       - Build the ``beepbox`` audio tool into the image.
     * - ``06-bootloader.sh``
       - bootloader
-      - Stage the boot blocks and the fstab.
+      - Stage the shared boot blocks (BIOS + UEFI).
     * - ``07-diskimage.sh``
       - diskimage
       - Make the GPT disk image.
+    * - ``08-isodisk.sh``
+      - isodisk
+      - Make the bootable hybrid ISO.
 
 Shared flags
 ============
