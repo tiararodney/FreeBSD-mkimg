@@ -1,5 +1,5 @@
-FreeBSD-mkimg (mkimg standing for *make image*) is a toolchain for generating
-custom FreeBSD installer images.
+FreeBSD-mkimg is a toolchain for generating custom FreeBSD installer images.
+*mkimg* stands for *make image*.
 
 It is my FreeBSD installer bootstrap, for building tiny or large installer
 images, for attended or unattended, headless or headed, offline or online
@@ -51,6 +51,8 @@ The disk image is under `dist/`.
 
 
 After that, just [configure your installation and then install](https://github.com/tiararodney/freebsd-installer-bootstrap/wiki/recipes-bhyve-installation).
+
+Build outputs were tested on bhyve, Hyper-V and QEMU/KVM successfully.
 
 [Read the rest of the Wiki](https://github.com/tiararodney/freebsd-installer-bootstrap/wiki),  for a
 deep-dive into all the knobs and quirks.
