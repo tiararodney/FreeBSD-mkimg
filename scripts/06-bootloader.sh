@@ -54,8 +54,12 @@ ESPDIR="$BLOCKS/esp"
 mkdir -p "$ESPDIR/EFI/BOOT"
 cp -Rp "$SRCBOOT/loader_lua.efi" "$ESPDIR/EFI/BOOT/BOOTX64.EFI"
 
-# --- ESP image (FAT12/16) for the freebsd-efi partition ---
-makefs -t msdos -o fat_type=16 -s 512k "$BLOCKS/efi.img" "$ESPDIR" || {
+# --- ESP image (FAT) for the freebsd-efi partition / UEFI boot image ---
+# Do NOT pass -o fat_type=N: makefs -t msdos emits an UNRECOGNIZED filesystem
+# when an explicit fat_type is given (verified: fstyp rejects it, so UEFI cannot
+# load BOOTX64.EFI from it and the disc never boots past the firmware). Let
+# makefs pick the FAT type; the image must be large enough to hold the loader.
+makefs -t msdos -s 2m "$BLOCKS/efi.img" "$ESPDIR" || {
     echo "[ERROR]: makefs efi.img failed" >&2
     exit 1
 }
