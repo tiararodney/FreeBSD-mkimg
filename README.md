@@ -1,7 +1,11 @@
-My FreeBSD installer bootstrap, for building tiny or large installer images, for
-attended or unattended, headless or headed, offline or online installations,
-with both UEFI and BIOS boot support, and `bsdinstall` and `nuage-init` as VIPs
-(very important programs). And many, many more knobs to turn...
+FreeBSD-mkimg (mkimg standing for *make image*) is a toolchain for generating
+custom FreeBSD installer images.
+
+It is my FreeBSD installer bootstrap, for building tiny or large installer
+images, for attended or unattended, headless or headed, offline or online
+installations, with both UEFI and BIOS boot support, as GPT and cd9660 images,
+and `bsdinstall` and `nuage-init` as VIPs (very important programs). There are
+many more knobs to turn.
 
 It's an alternative to the [mfsbsd](https://mfsbsd.vx.sk/) workflow,
 described in the [Remote Installation FreeBSD
