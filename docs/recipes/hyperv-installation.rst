@@ -17,12 +17,13 @@ Requirements
 * A config volume with the install content. See
   :doc:`/howto/build-a-config-volume`.
 
-Use Generation 1
-================
+Generation 1 or 2
+=================
 
-Use a Generation 1 VM (BIOS). Generation 2 (UEFI) does not boot the
-FreeBSD loader from the virtual DVD; that is a Hyper-V firmware limit, not
-an image defect. The image boots both BIOS and UEFI on other hardware.
+Both generations boot the ISO. Generation 2 (UEFI) is the modern default;
+Generation 1 (BIOS) also works. For Generation 2, turn Secure Boot off and
+set the DVD as the first boot device (below). The image boots both BIOS and
+UEFI, so either generation works.
 
 Build the ISO
 =============
@@ -40,10 +41,12 @@ Create the VM
 
 .. code-block:: powershell
 
-    New-VM -Name vmtest -MemoryStartupBytes 2GB -Generation 1 `
+    New-VM -Name vmtest -MemoryStartupBytes 2GB -Generation 2 `
         -SwitchName "Default Switch" -NoVHD
     Set-VM -Name vmtest -ProcessorCount 2 -AutomaticCheckpointsEnabled $false
     Add-VMDvdDrive -VMName vmtest -Path C:\FreeBSD-<ver>-<arch>.iso
+    $dvd = Get-VMDvdDrive -VMName vmtest
+    Set-VMFirmware -VMName vmtest -EnableSecureBoot Off -FirstBootDevice $dvd
 
 Create the disks
 ================
@@ -86,8 +89,19 @@ Watch it with the serial console; see :doc:`/howto/hyperv-serial-console`.
 Boot the target
 ===============
 
-After the install, remove the DVD and boot from the target disk. The
-target runs nuageinit on first boot and provisions from the config volume.
+After the install, remove the DVD and boot from the target disk. For
+Generation 2, set the target disk as the first boot device:
+
+.. code-block:: powershell
+
+    Remove-VMDvdDrive -VMName vmtest
+    $hdd = Get-VMHardDiskDrive -VMName vmtest | Select-Object -First 1
+    Set-VMFirmware -VMName vmtest -FirstBootDevice $hdd
+    Start-VM -Name vmtest
+
+The target runs nuageinit on first boot and provisions from the config
+volume. Watch it with the serial console; see
+:doc:`/howto/hyperv-serial-console`.
 
 Audio
 =====
