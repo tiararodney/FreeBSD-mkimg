@@ -101,7 +101,15 @@ installer_start()
 		return 0
 	}
 
-	mkdir -p "$INSTALLER_MOUNT"
+	# The root may be read-only (ISO boot). Create the mount point on a
+	# tmpfs so it works on both read-only ISO and writable disk roots.
+	if ! mkdir -p "$INSTALLER_MOUNT" 2>/dev/null; then
+		mount -t tmpfs tmpfs /media 2>/dev/null || :
+		mkdir -p "$INSTALLER_MOUNT" 2>/dev/null || {
+			echo "${name}: cannot create mount point $INSTALLER_MOUNT" >&2
+			return 1
+		}
+	fi
 	# Mount the config-2 volume. Retry briefly: geom/label nodes can lag disk
 	# attach early in boot. Fall back to the raw device if the label node won't
 	# mount.
