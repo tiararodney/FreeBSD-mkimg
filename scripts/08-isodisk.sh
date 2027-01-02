@@ -79,15 +79,18 @@ kernels_autodetect="NO"
 vfs.mountroot.timeout="10"
 EOF
 
-# --- hybrid El Torito ISO: BIOS (cdboot, no-emul) + UEFI (efi.img) ---
+# --- hybrid El Torito ISO: UEFI (efi.img) + BIOS (cdboot, no-emul) ---
 # cdboot is the no-emulation BIOS boot image; efi.img is the FAT ESP staged by
-# 06-bootloader.sh (holds EFI/BOOT/BOOTX64.EFI). Two bootimage options place
-# both into the El Torito catalog, so one ISO boots both firmware types.
+# 06-bootloader.sh (holds EFI/BOOT/BOOTX64.EFI). Order matters: makefs makes
+# the FIRST bootimage the El Torito default/initial entry and the rest secondary
+# sections. UEFI firmware (Hyper-V Gen2) reads the default entry and ignores
+# secondary sections, so EFI must be first or it is not found. BIOS firmware
+# walks the section headers, so it finds cdboot even as a secondary entry.
 OUT="$DISTDIR/$NAME"
 makefs -t cd9660 \
-    -o "bootimage=i386;$BLOCKS/cdboot" \
-    -o no-emul-boot \
     -o "bootimage=efi;$BLOCKS/efi.img" \
+    -o no-emul-boot \
+    -o "bootimage=i386;$BLOCKS/cdboot" \
     -o "label=$LABEL" \
     -o rockridge \
     -o isolevel=2 \
