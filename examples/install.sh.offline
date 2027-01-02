@@ -103,6 +103,11 @@ if [ -n "$_rootdev" ]; then
 	_idx=$(echo "$_rootdev" | sed -E 's#^/dev/[a-z]+[0-9]+p([0-9]+)$#\1#')
 	[ -z "$_idx" ] && _idx=$(gpart show "$_disk" 2>/dev/null | awk '$3=="freebsd-ufs"{print $1; exit}')
 	[ -n "$_idx" ] && gpart modify -i "$_idx" -l rootfs "$_disk" 2>/dev/null || :
+	# Write the BIOS boot loader (pmbr) to the MBR. bsdinstall's bootconfig
+	# step does not always do this for scripted installs; without it the BIOS
+	# reads an empty MBR and the target does not boot. gptboot is already in
+	# the freebsd-boot partition; pmbr is the missing MBR half.
+	gpart bootcode -b /boot/pmbr "$_disk" 2>/dev/null || :
 	# Ensure the GPT label device (/dev/gpt/rootfs) is available at target boot.
 	grep -q '^geom_label_load=' /boot/loader.conf 2>/dev/null || \
 		echo 'geom_label_load="YES"' >> /boot/loader.conf

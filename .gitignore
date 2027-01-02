@@ -11,3 +11,4 @@
 /data/
 /.cache/
 /docs/_build/
+*.sw[po]
