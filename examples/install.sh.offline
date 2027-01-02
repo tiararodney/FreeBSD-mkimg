@@ -115,6 +115,13 @@ if [ -n "$_rootdev" ]; then
 	# The ESP (msdosfs) cannot be fsck'd; set its dump+pass to 0 0 or the
 	# target's first boot aborts at 'Automatic file system check failed'.
 	sed -i '' -E 's#^(/dev/[^[:space:]]+[[:space:]]+/boot/efi[[:space:]]+msdosfs[[:space:]]+[^[:space:]]+[[:space:]]+)[0-9]+[[:space:]]+[0-9]+#\10 0#' /etc/fstab
+	# Label the ESP and point fstab at the label. bsdinstall writes the ESP as
+	# a raw device (e.g. /dev/da1p1), which is slot-dependent: when the target
+	# boots as the first disk the ESP is /dev/da0p1 and the mount fails. A GPT
+	# label makes it slot-independent, like the rootfs label above.
+	_efi_idx=$(gpart show "$_disk" 2>/dev/null | awk '$3=="efi"{print $1; exit}')
+	[ -n "$_efi_idx" ] && gpart modify -i "$_efi_idx" -l efi "$_disk" 2>/dev/null || :
+	sed -i '' -E 's#^/dev/[^[:space:]]+([[:space:]]+/boot/efi[[:space:]])#/dev/gpt/efi\1#' /etc/fstab
 fi
 
 echo "install.sh.offline: post-install done (nuageinit_enable=YES, /firstboot created)"
