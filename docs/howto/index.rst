@@ -11,3 +11,4 @@ end-to-end flows. Use a howto when you need one specific thing.
     build-a-config-volume
     test-an-install
     audio-cues
+    hyperv-serial-console
